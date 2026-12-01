@@ -1,0 +1,11 @@
+{
+  "name": "c3d-command-center",
+  "private": true,
+  "scripts": {
+    "build": "python3 build-rev8.py",
+    "test": "node tests/rev8.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

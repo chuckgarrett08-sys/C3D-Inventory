@@ -1,7 +1,7 @@
-const CACHE_NAME = 'c3d-inventory-offline-v2';
-const APP_PATH = '/C3D-Inventory/';
+const CACHE_NAME = 'c3d-inventory-offline-rev8-v1';
+const APP_PATH = new URL('./', self.location.href).pathname;
 const APP_URL = APP_PATH + 'index.html';
-const TEST_URL = APP_PATH + 'C3D_Rev6_Isolated_TEST.html';
+const TEST_URL = APP_PATH + 'C3D_Rev8_Isolated_TEST.html';
 
 self.addEventListener('install', event => {
   event.waitUntil(
