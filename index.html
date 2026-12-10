@@ -32,7 +32,7 @@
 <div id="review" hidden><section><h2>Product master & stock by location</h2><label>Search</label><input id="reviewSearch" placeholder="SKU, name, type, supplier"><label>Location filter</label><select id="filterLocation"></select><div id="reviewStats" class="status"></div><div id="entries"></div></section></div>
 <div id="labels" hidden><section><h2>DYMO 4XL labels</h2><p class="note">4×6 shipping-label print-and-cut layout. Each sheet fits 8 booth price tags or 30 small SKU stickers, with cutting guides. Test scanner readability before making a large batch. Print at <b>100% / actual size</b> and choose <b>4 × 6 inches</b> paper.</p><div class="grid"><div><label>Find SKU or product</label><input id="labelSearch" placeholder="MAG-042"><div id="labelMatches"></div></div><div><label>Label format</label><select id="labelFormat"><option value="barcode">Code 128 barcode + SKU</option><option value="text">SKU only</option><option value="price">Booth price tag (1.5 × 1.35 inches)</option></select>
 <div id="tagDestinationRow" hidden><label for="tagDestination">Print destination</label><select id="tagDestination"><option value="">Choose a location or booth</option></select></div>
-<label>Copies to add</label><input id="labelQty" type="number" min="1" max="1000" value="5"></div></div><div class="actions"><button onclick="addLabelBySearch()">+ Add to print queue</button><button onclick="clearQueue()">Clear queue</button></div><div id="queueList"></div><div class="actions"><button class="primary" onclick="printLabels()">🖨 Print 4×6 sheets</button><button onclick="exportQueue()">⬇ Export batch CSV</button></div><p class="note">These are internal Code 128 SKU barcodes, not registered retail UPCs. This standalone app creates a browser print sheet; it does not communicate directly with the printer.</p></section></div>
+<label>Copies to add</label><input id="labelQty" type="number" min="1" max="1000" value="5"></div></div><div class="actions"><button onclick="addLabelBySearch()">+ Add to print queue</button><button onclick="clearQueue()">Clear queue</button></div><div id="queueList"></div><div class="actions"><button class="primary" onclick="printLabels()">🖨 Print 4×6 sheets</button><button type="button" id="downloadTagPdf" onclick="downloadPriceTagPdf()" hidden>Download 4 × 6 PDF</button><button onclick="exportQueue()">⬇ Export batch CSV</button></div><p class="note">These are internal Code 128 SKU barcodes, not registered retail UPCs. This standalone app creates a browser print sheet; it does not communicate directly with the printer.</p></section></div>
 <div id="reports" hidden>
 <section id="retailSalesPanel"><h2>Retail / event sales by location</h2><p class="note">Chicken Coop sales calculate an 11% commission automatically. Other locations default to 0% until their rates are verified. Record a completed sale once. Stock is deducted from the selected location only after confirmation. Sales are stored on this device and included in the full backup.</p><div class="grid"><div><label>Sale date</label><input type="date" id="rsDate"><label>Location / event</label><select id="rsLocation"></select><label>Product SKU</label><input id="rsSku" placeholder="e.g., CLK-001"><label>Quantity</label><input id="rsQty" type="number" min="1" step="1" value="1"></div><div><label>Unit selling price ($)</label><input id="rsPrice" type="number" min="0" step="0.01"><label>Payment method</label><select id="rsPayment"><option>Cash</option><option>Venmo</option><option>Cash App</option><option>Credit Card</option><option>Other</option></select><label>Event / transaction note</label><input id="rsNote" placeholder="Optional"><label>Event name (optional)</label><input id="rsEvent"><label>Event fee ($, reporting only)</label><input id="rsFee" type="number" min="0" step="0.01" value="0"></div></div><div class="actions"><button onclick="saveRetailSale()" id="rsSave">Record sale & reduce stock</button><button onclick="renderRetailSales()">Refresh sales report</button><button onclick="printRetailSales()">Print sales report</button><button onclick="exportRetailSalesCSV()">Export sales CSV</button></div><label>Report month (blank = all)</label><input type="month" id="rsMonth" onchange="renderRetailSales()"><div id="rsOutput"></div><div id="monthlyOutput"></div><button onclick="printBusiness('monthlyOutput')">Print monthly summary</button></section>
 <section><h2>Stock by location — printable report</h2><p class="note">Inventory quantities and value based on saved product costs and retail prices. This is not a sales or profit report.</p><label>Location</label><select id="reportLocation"></select><div class="actions"><button onclick="renderReport()">Refresh report</button><button class="primary" onclick="printReport()">🖨 Print report</button></div><div class="actions"><button onclick="exportStockCSV()">Export stock CSV</button></div><div id="reportOutput"></div></section></div>
@@ -103,7 +103,8 @@ $('reviewSearch').addEventListener('input',renderProducts);$('filterLocation').a
 function queueAdd(sku,n){sku=products.find(p=>productCodes(p).includes(String(sku).toUpperCase()))?.sku||sku;if(!sku||!Number.isInteger(n)||n<1)return;let found=queue.find(x=>x.sku===sku);if(found)found.qty+=n;else queue.push({sku,qty:n});renderQueue()}function addLabelBySearch(){let s=$('labelSearch').value.trim().toUpperCase(),n=Number($('labelQty').value);if(!products.some(p=>productCodes(p).includes(s)))return msg('Select a saved product SKU first.',true);if(!Number.isInteger(n)||n<1||n>1000)return msg('Enter 1–1000 copies.',true);queueAdd(s,n);msg(n+' labels for '+s+' added to queue.')}function clearQueue(){if(confirm('Clear all queued labels?')){queue=[];renderQueue()}}function renderQueue(){let total=queue.reduce((a,x)=>a+x.qty,0);$('queueList').innerHTML='<h3>Queue: '+total+' stickers / '+Math.ceil(total/labelsPerSheet())+' sheet(s)</h3>'+(queue.length?'<table><tr><th>SKU</th><th>Copies</th><th></th></tr>'+queue.map((x,i)=>`<tr><td>${escapeHTML(x.sku)}</td><td><input class="qty" type="number" min="1" max="1000" value="${x.qty}" data-q="${i}"></td><td><button data-remove="${i}">Remove</button></td></tr>`).join('')+'</table>':'<p class="note">No labels queued yet.</p>')}$('queueList').addEventListener('change',e=>{if(e.target.matches('[data-q]')){let n=Number(e.target.value);if(validQty(n)&&n>0&&n<=1000)queue[Number(e.target.dataset.q)].qty=n;renderQueue()}});$('queueList').addEventListener('click',e=>{let b=e.target.closest('[data-remove]');if(b){queue.splice(Number(b.dataset.remove),1);renderQueue()}});
 // Code 128 subset B: start=104, stop=106. Pattern table indexed by symbol value.
 const C128=['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
-function barcodeSvg(value){let values=[104],sum=104;for(let i=0;i<value.length;i++){let v=value.charCodeAt(i)-32;if(v<0||v>94)throw Error('Unsupported barcode character');values.push(v);sum+=v*(i+1)}values.push(sum%103,106);let x=0,bars=[];for(let v of values){let pat=C128[v];for(let j=0;j<pat.length;j++){let w=Number(pat[j]);if(j%2===0)bars.push(`<rect x="${x}" y="0" width="${w}" height="45"/>`);x+=w}}return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${x+20} 45" preserveAspectRatio="none" aria-label="Code 128 ${escapeHTML(value)}"><g fill="#000">${bars.join('')}</g></svg>`}
+function barcodePattern(value){let values=[104],sum=104;for(let i=0;i<value.length;i++){let v=value.charCodeAt(i)-32;if(v<0||v>94)throw Error('Unsupported barcode character');values.push(v);sum+=v*(i+1)}values.push(sum%103,106);let x=0,bars=[];for(let v of values){let pat=C128[v];for(let j=0;j<pat.length;j++){let w=Number(pat[j]);if(j%2===0)bars.push([x,w]);x+=w}}return {width:x,bars}}
+function barcodeSvg(value){const {width,bars}=barcodePattern(value);return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${width+20} 45" preserveAspectRatio="none" aria-label="Code 128 ${escapeHTML(value)}"><g fill="#000">${bars.map(([x,w])=>`<rect x="${x}" y="0" width="${w}" height="45"/>`).join('')}</g></svg>`}
 const tagDestinations = [
   {name:'Rustic Rooster', vendor:'1648', code:'RR'},
   {name:'Wild West A', vendor:'1648', code:'A'},
@@ -115,7 +116,9 @@ const tagDestinations = [
 ];
 fillSelect($('tagDestination'), tagDestinations.map(destination => destination.name), 'Choose a location or booth');
 $('labelFormat').addEventListener('change', () => {
-  $('tagDestinationRow').hidden = $('labelFormat').value !== 'price';
+  const priceTags = $('labelFormat').value === 'price';
+  $('tagDestinationRow').hidden = !priceTags;
+  $('downloadTagPdf').hidden = !priceTags;
   renderQueue();
 });
 
@@ -134,11 +137,11 @@ function priceTagSticker(product, destination) {
   </div>`;
 }
 
-function printPriceTags(skus) {
+function preparePriceTags(skus) {
   const destination = tagDestinations.find(option => option.name === $('tagDestination').value);
   if (!destination) return msg('Choose a print destination for the price tags.', true);
   const productsBySku = new Map(products.map(product => [product.sku, product]));
-  const stickers = new Map();
+  const selected = new Map();
   for (const sku of new Set(skus)) {
     const product = productsBySku.get(sku);
     if (!product || product.retail == null || product.retail === '' ||
@@ -146,20 +149,132 @@ function printPriceTags(skus) {
       return msg('Save a retail price for ' + sku + ' before printing.', true);
     }
     try {
-      stickers.set(sku, priceTagSticker(product, destination));
+      selected.set(sku, {product, pattern:barcodePattern(sku)});
     } catch {
       return msg('Cannot print a barcode for ' + sku + '.', true);
     }
   }
+  return {destination, tags:skus.map(sku => selected.get(sku))};
+}
+
+function printPriceTags(skus) {
+  const batch = preparePriceTags(skus);
+  if (!batch) return;
+  const {destination,tags} = batch;
   let html = '';
   const perSheet = labelsPerSheet();
   for (let i = 0; i < skus.length; i += perSheet) {
     html += '<div class="sheetPage"><div class="sheetGrid priceTagGrid">' +
-      skus.slice(i, i + perSheet).map(sku => stickers.get(sku)).join('') + '</div></div>';
+      tags.slice(i, i + perSheet).map(({product}) => priceTagSticker(product, destination)).join('') + '</div></div>';
   }
   $('labelSheet').innerHTML = html;
   msg('Print preview: ' + skus.length + ' tags for ' + destination.name + '. Use 4 × 6 paper at 100%.');
   window.print();
+}
+
+function downloadPriceTagPdf() {
+  const total = queue.reduce((count, item) => count + item.qty, 0);
+  if (!total) return msg('Queue some booth price tags first.', true);
+  if (total > 3000) return msg('Download batches of 3000 labels or fewer.', true);
+  const batch = preparePriceTags(queue.flatMap(item => Array(item.qty).fill(item.sku)));
+  if (!batch) return;
+
+  const paper = {width:288, height:432}; // PDF points, 72 per inch.
+  const textMeasure = document.createElement('canvas').getContext('2d');
+  function pdfText(value, x, y, size, {bold = false, align = 'left'} = {}) {
+    textMeasure.font = (bold ? 'bold ' : '') + size + 'px Arial';
+    const width = textMeasure.measureText(value).width;
+    if (align === 'right') x -= width;
+    if (align === 'center') x -= width / 2;
+    const literal = value.replace(/[\\()\x7f-\uffff]/g, character => {
+      const code = character.charCodeAt(0);
+      if (code < 127) return '\\' + character;
+      if (code <= 255) return '\\' + code.toString(8).padStart(3, '0');
+      return '?';
+    });
+    return `BT /${bold ? 'F2' : 'F1'} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${literal}) Tj ET\n`;
+  }
+
+  const streams = [];
+  for (let start = 0; start < batch.tags.length; start += 8) {
+    const tags = batch.tags.slice(start, start + 8);
+    let stream = '0 G 0 g 0.35 w [2 2] 0 d\n';
+    // Draw shared cut lines once so adjacent stickers have the same trim edge.
+    for (let row = 0; row <= Math.ceil(tags.length / 2); row++) {
+      const y = 410.4 - row * 97.2;
+      const width = row * 2 >= tags.length && tags.length % 2 ? 108 : 216;
+      stream += `36 ${y.toFixed(2)} m ${36 + width} ${y.toFixed(2)} l S\n`;
+    }
+    for (let col = 0; col <= 2; col++) {
+      const x = 36 + col * 108;
+      const rows = col === 2 ? Math.floor(tags.length / 2) : Math.ceil(tags.length / 2);
+      stream += `${x} 410.4 m ${x} ${(410.4 - rows * 97.2).toFixed(2)} l S\n`;
+    }
+    for (const [index, {product,pattern}] of tags.entries()) {
+      const x = 36 + index % 2 * 108;
+      const y = 313.2 - Math.floor(index / 2) * 97.2;
+      stream += pdfText(batch.destination.vendor, x + 102, y + 84, 9, {bold:true,align:'right'});
+      const name = String(product.name ?? '').replace(/\s+/g, ' ').trim();
+      textMeasure.font = '8px Arial';
+      let lines = [];
+      let line = '';
+      for (const char of name) {
+        if (textMeasure.measureText(line + char).width > 96) {
+          const space = line.lastIndexOf(' ');
+          if (space > 0) {
+            lines.push(line.slice(0, space));
+            line = line.slice(space + 1);
+          } else {
+            lines.push(line);
+            line = '';
+          }
+        }
+        line += char;
+        if (lines.length === 2) break;
+      }
+      if (lines.length < 2) lines.push(line.trim());
+      if (lines.join(' ').length < name.length) {
+        while (textMeasure.measureText(lines[1] + '...').width > 96) lines[1] = lines[1].slice(0,-1);
+        lines[1] = lines[1].trimEnd() + '...';
+      }
+      lines.forEach((part,i) => {stream += pdfText(part, x + 6, y + 74 - i * 10, 8);});
+      const module = 107.6 / (pattern.width + 20);
+      const barcodeX = x + (108 - pattern.width * module) / 2;
+      for (const [offset,width] of pattern.bars) {
+        stream += `${(barcodeX + offset * module).toFixed(3)} ${(y + 36).toFixed(2)} ${(width * module).toFixed(3)} 27 re f\n`;
+      }
+      stream += pdfText(product.sku, x + 54, y + 24, 8, {align:'center'});
+      stream += pdfText(batch.destination.code, x + 6, y + 7, 8, {bold:true});
+      stream += pdfText(money(product.retail), x + 102, y + 7, 14, {bold:true,align:'right'});
+    }
+    streams.push(stream);
+  }
+
+  // All strings in the PDF are ASCII, so string offsets are also byte offsets.
+  const pageIds = streams.map((_, index) => 5 + index * 2);
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Count ${pageIds.length} /Kids [${pageIds.map(id => id + ' 0 R').join(' ')}] >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'
+  ];
+  streams.forEach((stream, index) => {
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${paper.width} ${paper.height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageIds[index] + 1} 0 R >>`);
+    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}endstream`);
+  });
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
+  pdf += offsets.map(offset => String(offset).padStart(10,'0') + ' 00000 n \n').join('');
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const filename = batch.destination.name.replace(/[^A-Za-z0-9]+/g,'-');
+  download(filename + '-Tags-4x6-' + stamp() + '.pdf', pdf, 'application/pdf');
+  msg('Downloaded ' + batch.tags.length + ' tags on ' + streams.length + ' true 4 × 6 sheet(s).');
 }
 
 function printLabels(){let expanded=queue.flatMap(x=>Array.from({length:x.qty},()=>x.sku));if(!expanded.length)return msg('Queue some SKU labels first.',true);if(expanded.length>3000)return msg('Print batches of 3000 labels or fewer.',true);let fmt=$('labelFormat').value,html='';if(fmt==='price')return printPriceTags(expanded);for(let i=0;i<expanded.length;i+=30){let slice=expanded.slice(i,i+30);html+=`<div class="sheetPage"><div class="sheetGrid">`+slice.map(s=>`<div class="sticker ${fmt==='text'?'textOnly':''}">${fmt==='barcode'?barcodeSvg(s):''}<span>${escapeHTML(s)}</span></div>`).join('')+'</div></div>'}$('labelSheet').innerHTML=html;msg('Print preview prepared: '+expanded.length+' stickers. Select 4×6 paper, actual size (100%), no margins.');window.print()}
