@@ -309,6 +309,7 @@ async function exportBackup(){let old=await getAll(LEGACY);download('C3D-full-ba
     }
     if(key==='balances'&&!validQty(x.qty))throw Error('Invalid stock quantity; nothing imported');
     if(key==='items'&&(!x.name||!validQty(x.quantity)))throw Error('Invalid legacy item; nothing imported');
+    if(key==='retailSales'&&x.grossSales!=null&&(!Number.isFinite(x.grossSales)||x.grossSales<0||!x.location||!x.date))throw Error('Invalid historical sales amount');
     if(key==='wholesaleSales'&&(!x.customer||!x.sku))throw Error('Invalid wholesale sale; nothing imported');
     seen.add(x.id);batch.push(x);added++;
    }
@@ -556,11 +557,36 @@ function saleCommission(qty,unitPrice,rate) {
  return Math.round(qty*Math.round(unitPrice*100)*rate)/100;
 }
 
+function retailGross(sale){
+ return sale.grossSales==null ? Number(sale.qty)*Number(sale.unitPrice) : Number(sale.grossSales);
+}
+
+function saleDateLabel(sale){
+ return sale.periodStart && sale.periodStart!==sale.date ? sale.periodStart+' through '+sale.date : sale.date;
+}
+
+function topRetailItems(rows){
+ const items=new Map();
+ for(const sale of rows){
+  if(!sale.productName||!sale.qty||sale.summaryOnly)continue;
+  const name=(resolveProduct(sale.productId)?.name||sale.productName).trim();
+  const key=name.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'');
+  const item=items.get(key)||{name,qty:0};
+  item.qty+=Number(sale.qty);
+  items.set(key,item);
+ }
+ const ranked=[...items.values()].sort((a,b)=>b.qty-a.qty||a.name.localeCompare(b.name));
+ const limit=ranked[4]?.qty||0;
+ const leaders=ranked.filter(item=>item.qty>=limit);
+ return '<h3>Top items by units sold</h3><p class="note">Based on itemized sales in this view. Ties at fifth place are included.</p>'+
+  (leaders.length?'<table><tr><th>Product</th><th>Units</th></tr>'+leaders.map(item=>'<tr><td>'+escapeHTML(item.name)+'</td><td>'+item.qty+'</td></tr>').join('')+'</table>':'<p>No item descriptions are available for these sales.</p>');
+}
+
 async function retailReportRows(){
  const selection=salesReportSelection();
  return (await getAll('retailSales')).filter(selection.matches).map(sale=>{
   const rate=shopCommissionRate(sale.location);
-  if(!rate||Number(sale.commissionRate)>0||Number(sale.commission)>0)return sale;
+  if(!rate||sale.reportedCommission||Number(sale.commissionRate)>0||Number(sale.commission)>0)return sale;
   return {...sale,commissionRate:rate,commission:saleCommission(sale.qty,sale.unitPrice,rate)};
  });
 }
@@ -589,7 +615,8 @@ function salesReportSelection(){
   label=(start||'Any start date')+' through '+(end||'Any end date');
  }
  return {label:[label,location].filter(Boolean).join(' · '),matches(row){
-  return (!location||row.location===location)&&(!start||row.date>=start)&&(!end||row.date<=end)&&
+  const inLocation=!location||row.location===location||(location==='Wild West'&&/^Wild West [ABC]$/.test(row.location));
+  return inLocation&&(!start||(row.periodStart||row.date)>=start)&&(!end||row.date<=end)&&
    (period!=='month'||!month||String(row.date).startsWith(month));
  }};
 }
@@ -612,11 +639,11 @@ for(const id of ['rsPeriod','rsFilterLocation','rsDay','rsMonth','rsRangeStart',
 
 async function renderRetailSales(){
  let el=$('rsOutput');if(!el)return;const selection=salesReportSelection();let rows=await retailReportRows();rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- let sums=new Map();for(let x of rows){let key=x.location||'Unknown',v=sums.get(key)||{qty:0,gross:0,cost:0,fees:0,commission:0,unknownCost:false};v.unknownCost ||= x.unitCost==null;v.qty+=x.qty;v.gross+=x.qty*x.unitPrice;v.cost+=x.qty*x.unitCost;v.fees+=Number(x.eventFee||0);v.commission+=Number(x.commission||0);sums.set(key,v)}
+ let sums=new Map();for(let x of rows){let key=x.location||'Unknown',v=sums.get(key)||{qty:0,gross:0,cost:0,fees:0,commission:0,unknownCost:false};v.unknownCost ||= x.unitCost==null;v.qty+=Number(x.qty||0);v.gross+=retailGross(x);v.cost+=x.qty*x.unitCost;v.fees+=Number(x.eventFee||0);v.commission+=Number(x.commission||0);sums.set(key,v)}
  let total=[...sums.values()].reduce((a,v)=>({qty:a.qty+v.qty,gross:a.gross+v.gross,cost:a.cost+v.cost,fees:a.fees+v.fees,commission:a.commission+v.commission}),{qty:0,gross:0,cost:0,fees:0,commission:0});
- el.innerHTML='<h3>Recorded retail sales ('+rows.length+') — '+escapeHTML(selection.label)+'</h3><p class="note">Gross profit estimates subtract recorded product cost and entered event fees, and recorded commission, but not payment processing fees or overhead. Enter event fees once per event, not on every sale.</p><p><b>'+total.qty+' units · '+money(total.gross)+' gross sales · '+(rows.some(x=>x.unitCost==null)?'Contribution unavailable (missing cost)':money(total.gross-total.cost-total.fees-total.commission)+' estimated contribution')+'</b></p><table><tr><th>Location</th><th>Units</th><th>Sales</th><th>Cost</th><th>Event fees</th><th>Commission</th><th>Estimated contribution</th></tr>'+[...sums].map(([k,v])=>'<tr><td>'+escapeHTML(k)+'</td><td>'+v.qty+'</td><td>'+money(v.gross)+'</td><td>'+money(v.cost)+'</td><td>'+money(v.fees)+'</td><td>'+money(v.commission)+'</td><td>'+(v.unknownCost?'—':money(v.gross-v.cost-v.fees-v.commission))+'</td></tr>').join('')+'</table><h3>Recent sales</h3><table><tr><th>Date</th><th>Location</th><th>SKU</th><th>Qty</th><th>Revenue</th><th>Payment</th></tr>'+rows.slice(0,100).map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.location)+'</td><td>'+escapeHTML(x.sku||x.productName)+'</td><td>'+x.qty+'</td><td>'+money(x.qty*x.unitPrice)+'</td><td>'+escapeHTML(x.payment)+'</td></tr>').join('')+'</table>';
+ el.innerHTML='<h3>Recorded retail sales ('+rows.length+') — '+escapeHTML(selection.label)+'</h3><p class="note">Gross profit estimates subtract recorded product cost and entered event fees, and recorded commission, but not payment processing fees or overhead. Enter event fees once per event, not on every sale.</p><p><b>'+total.qty+' known units · '+money(total.gross)+' gross sales · '+(rows.some(x=>x.unitCost==null)?'Contribution unavailable (missing cost)':money(total.gross-total.cost-total.fees-total.commission)+' estimated contribution')+'</b></p><table><tr><th>Location</th><th>Units</th><th>Sales</th><th>Cost</th><th>Event fees</th><th>Commission</th><th>Estimated contribution</th></tr>'+[...sums].map(([k,v])=>'<tr><td>'+escapeHTML(k)+'</td><td>'+v.qty+'</td><td>'+money(v.gross)+'</td><td>'+money(v.cost)+'</td><td>'+money(v.fees)+'</td><td>'+money(v.commission)+'</td><td>'+(v.unknownCost?'—':money(v.gross-v.cost-v.fees-v.commission))+'</td></tr>').join('')+'</table>'+topRetailItems(rows)+'<h3>Recent sales</h3><table><tr><th>Date</th><th>Location</th><th>SKU</th><th>Qty</th><th>Revenue</th><th>Payment</th></tr>'+rows.slice(0,100).map(x=>'<tr><td>'+escapeHTML(saleDateLabel(x))+'</td><td>'+escapeHTML(x.location)+'</td><td>'+escapeHTML(x.sku||x.productName)+'</td><td>'+(x.qty??'—')+'</td><td>'+money(retailGross(x))+'</td><td>'+escapeHTML(x.payment)+'</td></tr>').join('')+'</table>';
 }
-async function exportRetailSalesCSV(){let cols=['date','location','sku','productName','qty','unitPrice','unitCost','payment','eventFee','commissionRate','commission','note','stockDeducted','id'];let rows=await retailReportRows();download('C3D-retail-sales-'+stamp()+'.csv','\ufeff'+[cols,...rows.map(x=>cols.map(k=>x[k]??''))].map(r=>r.map(csv).join(',')).join('\r\n'),'text/csv')}
+async function exportRetailSalesCSV(){let cols=['date','periodStart','location','sku','productName','qty','unitPrice','grossSales','unitCost','payment','eventFee','commissionRate','commission','note','stockDeducted','source','id'];let rows=await retailReportRows();download('C3D-retail-sales-'+stamp()+'.csv','\ufeff'+[cols,...rows.map(x=>cols.map(k=>k==='grossSales'?retailGross(x):x[k]??''))].map(r=>r.map(csv).join(',')).join('\r\n'),'text/csv')}
 function printRetailSales(){let content=$('rsOutput').innerHTML,w=window.open('','_blank');if(!w)return msg('Allow pop-ups to print.',true);w.document.write('<!doctype html><html><head><title>C3D Sales</title><style>body{font:12px Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;padding:5px}</style></head><body>'+content+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),350)}
 
 // Service worker registration disabled for isolated test.
@@ -657,7 +684,7 @@ function clearCustom(){for(const k of ['coEdit','coCustomer','coDescription','co
 async function editCustom(id){const r=await get('customOrders',id);if(!r)return;for(const [k,v] of Object.entries({coEdit:r.id,coCustomer:r.customer,coDescription:r.description,coDate:r.date,coPaid:r.paidDate,coDelivered:r.deliveryDate,coAmount:r.amount,coCost:r.cost,coStatus:r.status,coPayment:r.payment}))$(k).value=v??'';}
 saveCustomOrder=async function(){const id=$('coEdit').value,old=id?await get('customOrders',id):null,customer=$('coCustomer').value.trim(),description=$('coDescription').value.trim(),date=$('coDate').value,amount=Number($('coAmount').value),cost=Number($('coCost').value);if(!customer||!description||!date||!$('coAmount').value||!Number.isFinite(amount+cost)||amount<0||cost<0)return msg('Complete valid order fields.',true);try{await put('customOrders',{...old,id:id||uuid(),customer,description,date,amount,cost,status:$('coStatus').value,payment:$('coPayment').value,paidDate:$('coPaid').value,deliveryDate:$('coDelivered').value,updatedAt:new Date().toISOString()});clearCustom();await renderCustomOrders();await renderDaily();msg('Custom order saved.')}catch(e){msg(e.message,true)}};
 renderCustomOrders=async function(){const rows=await getAll('customOrders');$('coHistory').innerHTML='<h3>Custom orders</h3>'+rows.map(r=>'<p><b>'+escapeHTML(r.customer)+' — '+escapeHTML(r.description)+'</b> · '+escapeHTML(r.status)+' · '+money(r.amount)+' · Cost '+money(r.cost)+' · Margin '+money(r.amount-r.cost)+' · Paid '+escapeHTML(r.paidDate||'Not recorded')+' · Delivery '+escapeHTML(r.deliveryDate||'Not recorded')+' <button data-order="'+escapeHTML(r.id)+'">Edit</button></p>').join('');$('coHistory').onclick=e=>{const b=e.target.closest('[data-order]');if(b)editCustom(b.dataset.order)}};
-const baseRetail4=renderRetailSales;renderRetailSales=async function(){await baseRetail4();const selection=salesReportSelection(),rows=await retailReportRows();const group=(title,key)=>{const m=new Map();for(const r of rows){const k=key(r),v=m.get(k)||[0,0,0,0,0,false];v[5] ||= r.unitCost==null;v[0]+=r.qty;v[1]+=r.qty*r.unitPrice;v[2]+=r.qty*r.unitCost;v[3]+=Number(r.commission||0);v[4]+=Number(r.eventFee||0);m.set(k,v)}return '<h3>'+title+'</h3><table><tr><th>Group</th><th>Units</th><th>Sales</th><th>Cost</th><th>Commission</th><th>Event fees</th><th>Contribution</th></tr>'+[...m].map(([k,v])=>'<tr><td>'+escapeHTML(k)+'</td><td>'+v[0]+'</td>'+v.slice(1,5).map(x=>'<td>'+money(x)+'</td>').join('')+'<td>'+(v[5]?'—':money(v[1]-v[2]-v[3]-v[4]))+'</td></tr>').join('')+'</table>'};$('monthlyOutput').innerHTML='<h3>Sales summary — '+escapeHTML(selection.label)+'</h3>'+group('Month and location',r=>String(r.date).slice(0,7)+' / '+r.location)+group('Category',r=>r.category||resolveProduct(r.productId)?.category||'Unknown')+group('Named events',r=>r.eventName||'No named event')+group('Payment methods',r=>r.payment||'Unknown')};
+const baseRetail4=renderRetailSales;renderRetailSales=async function(){await baseRetail4();const selection=salesReportSelection(),rows=await retailReportRows();const group=(title,key)=>{const m=new Map();for(const r of rows){const k=key(r),v=m.get(k)||[0,0,0,0,0,false];v[5] ||= r.unitCost==null;v[0]+=Number(r.qty||0);v[1]+=retailGross(r);v[2]+=r.qty*r.unitCost;v[3]+=Number(r.commission||0);v[4]+=Number(r.eventFee||0);m.set(k,v)}return '<h3>'+title+'</h3><table><tr><th>Group</th><th>Units</th><th>Sales</th><th>Cost</th><th>Commission</th><th>Event fees</th><th>Contribution</th></tr>'+[...m].map(([k,v])=>'<tr><td>'+escapeHTML(k)+'</td><td>'+v[0]+'</td>'+v.slice(1,5).map(x=>'<td>'+money(x)+'</td>').join('')+'<td>'+(v[5]?'—':money(v[1]-v[2]-v[3]-v[4]))+'</td></tr>').join('')+'</table>'};$('monthlyOutput').innerHTML='<h3>Sales summary — '+escapeHTML(selection.label)+'</h3>'+group('Month and location',r=>String(r.date).slice(0,7)+' / '+r.location)+group('Category',r=>r.category||resolveProduct(r.productId)?.category||'Unknown')+group('Named events',r=>r.eventName||'No named event')+group('Payment methods',r=>r.payment||'Unknown')};
 async function renderDaily(){const orders=await getAll('customOrders'),vin=await getAll('vinted');$('dailyDashboard').innerHTML='<p>Open custom orders: '+orders.filter(r=>!r.paidDate||!r.deliveryDate).length+'</p><p>Accepted offers awaiting payment: '+vin.filter(r=>r.offerOutcome==='Accepted'&&!r.paidDate&&r.status!=='Cancelled').length+'</p><p>Paid orders awaiting shipment: '+vin.filter(r=>r.paidDate&&!r.shippedDate&&r.status!=='Cancelled').length+'</p><p>Review production, restocking, supplies and upcoming events.</p>'}
 
 function renderLocationList(){$('locationList').textContent=locations.join(' · ')}
