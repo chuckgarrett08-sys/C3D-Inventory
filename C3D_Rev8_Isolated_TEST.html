@@ -34,6 +34,65 @@
 <div id="tagDestinationRow" hidden><label for="tagDestination">Print destination</label><select id="tagDestination"><option value="">Choose a location or booth</option></select></div>
 <label>Copies to add</label><input id="labelQty" type="number" min="1" max="1000" value="5"></div></div><div class="actions"><button onclick="addLabelBySearch()">+ Add to print queue</button><button onclick="clearQueue()">Clear queue</button></div><div id="queueList"></div><div class="actions"><button class="primary" onclick="printLabels()">🖨 Print 4×6 sheets</button><button type="button" id="downloadTagPdf" onclick="downloadPriceTagPdf()" hidden>Download 4 × 6 PDF</button><button onclick="exportQueue()">⬇ Export batch CSV</button></div><p class="note">These are internal Code 128 SKU barcodes, not registered retail UPCs. This standalone app creates a browser print sheet; it does not communicate directly with the printer.</p></section></div>
 <div id="reports" hidden>
+<section id="businessPanel">
+  <h2>Business reports and expenses</h2>
+  <label for="businessMonth">Report month</label>
+  <input id="businessMonth" type="month">
+  <div id="businessBottomLine" aria-live="polite"></div>
+  <details open>
+    <summary>Store reports and event checklist</summary>
+    <form id="businessReportForm">
+      <input type="hidden" id="businessReportKey">
+      <div class="grid">
+        <div><label for="businessLocation">Store or event</label><select id="businessLocation" required></select></div>
+        <div><label for="businessReportTitle">Report name</label><input id="businessReportTitle" required placeholder="e.g., January statement"></div>
+        <div><label for="businessStart">Period start</label><input id="businessStart" type="date" required></div>
+        <div><label for="businessEnd">Period end</label><input id="businessEnd" type="date" required></div>
+        <div><label for="businessDue">Report due date</label><input id="businessDue" type="date"></div>
+        <div><label for="businessStatus">Status</label><select id="businessStatus"><option>Due</option><option>Received</option><option>Needs review</option><option>Complete</option><option>Confirmed zero sales</option></select></div>
+      </div>
+      <details>
+        <summary>Statement amounts and payout</summary>
+        <p class="note">Enter amounts shown on the statement. Enter rent paid separately under Expenses.</p>
+        <div class="grid">
+          <div><label for="businessGross">Statement gross sales</label><input id="businessGross" type="number" min="0" step=".01"></div>
+          <div><label for="businessCommission">Statement commission</label><input id="businessCommission" type="number" min="0" step=".01"></div>
+          <div><label for="businessRent">Rent withheld</label><input id="businessRent" type="number" min="0" step=".01"></div>
+          <div><label for="businessRentMonth">Month the withheld rent covers</label><input id="businessRentMonth" type="month"></div>
+          <div><label for="businessCommunity">Community fee</label><input id="businessCommunity" type="number" min="0" step=".01"></div>
+          <div><label for="businessElectric">Electricity fee</label><input id="businessElectric" type="number" min="0" step=".01"></div>
+          <div><label for="businessCard">Card charges</label><input id="businessCard" type="number" min="0" step=".01"></div>
+          <div><label for="businessRefund">Fee refunded</label><input id="businessRefund" type="number" min="0" step=".01"></div>
+          <div><label for="businessPayout">Payout received</label><input id="businessPayout" type="number" min="0" step=".01"></div>
+          <div><label for="businessPayoutDate">Date payout received</label><input id="businessPayoutDate" type="date"></div>
+        </div>
+      </details>
+      <label for="businessReportFiles">Report pages or receipts</label><input id="businessReportFiles" type="file" multiple accept="image/*,application/pdf">
+      <label for="businessReportNote">Notes</label><input id="businessReportNote">
+      <div class="actions"><button class="primary">Save report</button><button type="button" id="businessNewReport">New report</button></div>
+    </form>
+    <div id="businessReports"></div>
+  </details>
+  <details>
+    <summary>Record an expense</summary>
+    <form id="businessExpenseForm">
+      <input type="hidden" id="businessExpenseKey">
+      <div class="grid">
+        <div><label for="expenseDate">Date paid</label><input id="expenseDate" type="date" required></div>
+        <div><label for="expenseAmount">Amount paid</label><input id="expenseAmount" type="number" min=".01" step=".01" required></div>
+        <div><label for="expenseKind">Expense category</label><select id="expenseKind"><option>Operating supplies</option><option>Materials and stock</option><option>Equipment</option><option>Booth rent</option><option>Vendor fee</option><option>Other operating expense</option></select></div>
+        <div><label for="expenseLocation">Location or event (optional)</label><select id="expenseLocation"></select></div>
+        <div><label for="expenseVendor">Paid to</label><input id="expenseVendor" required></div>
+        <div><label for="expensePeriod">Month covered (optional)</label><input id="expensePeriod" type="month"></div>
+      </div>
+      <label for="expenseNote">What you bought or paid for</label><input id="expenseNote" required placeholder="e.g., Filament, DYMO labels, printer, booth rent">
+      <label for="expenseFiles">Receipt</label><input id="expenseFiles" type="file" multiple accept="image/*,application/pdf">
+      <div class="actions"><button class="primary">Save expense</button><button type="button" id="businessNewExpense">New expense</button></div>
+    </form>
+    <div id="businessExpenses"></div>
+  </details>
+</section>
+
 <section id="retailSalesPanel"><h2>Retail / event sales by location</h2><p class="note">Use the date the item sold, even when entering a report later. Scan or type a SKU to deduct stock, or enter a description for an untagged sale. Shop commission is 10%, or 11% at Chicken Coop. Enter each sale once.</p><div class="grid"><div><label>Sale date</label><input type="date" id="rsDate"><label>Location / event</label><select id="rsLocation"></select><label for="rsSku">Product SKU</label><input id="rsSku" placeholder="Scan or type SKU" autocomplete="off"><div id="rsProductMatch" class="note" aria-live="polite"></div><label for="rsDescription">Product description</label><input id="rsDescription" placeholder="Search products or enter an untagged item" autocomplete="off"><div id="rsProductSuggestions" class="actions" aria-label="Matching products"></div><label class="inline"><input type="checkbox" id="rsReportOnly"> Record sale without deducting stock</label><label>Quantity</label><input id="rsQty" type="number" min="1" step="1" value="1"></div><div><label>Unit selling price ($)</label><input id="rsPrice" type="number" min="0" step="0.01"><label>Payment method</label><select id="rsPayment"><option>Unknown</option><option>Cash</option><option>Venmo</option><option>Cash App</option><option>Credit Card</option><option>Other</option></select><label>Event / transaction note</label><input id="rsNote" placeholder="Optional"><label>Event name (optional)</label><input id="rsEvent"><label>Event fee ($, reporting only)</label><input id="rsFee" type="number" min="0" step="0.01" value="0"></div></div><div class="actions"><button onclick="saveRetailSale()" id="rsSave">Record sale</button><button onclick="renderRetailSales()">Refresh sales report</button><button onclick="printRetailSales()">Print sales report</button><button onclick="exportRetailSalesCSV()">Export sales CSV</button></div><div class="grid">
 <div><label for="rsPeriod">Sales period</label><select id="rsPeriod"><option value="all">All dates</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="range">Custom dates</option></select></div>
 <div><label for="rsFilterLocation">Sales location</label><select id="rsFilterLocation"></select></div>
@@ -83,7 +142,7 @@ function fillSelect(el,values,first){el.innerHTML=(first?`<option value="">${fir
 function renderCategories(){for(let el of [$('category')]){let prev=el.value;el.innerHTML=prefixes.map(([c,n])=>`<option value="${escapeHTML(c)}">${escapeHTML(c)} — ${escapeHTML(n)}</option>`).join('');if(prefixes.some(x=>x[0]===prev))el.value=prev}let html='<table><tr><th>Code</th><th>Category</th></tr>'+prefixes.map(([c,n])=>`<tr><td><b>${escapeHTML(c)}</b></td><td>${escapeHTML(n)}</td></tr>`).join('')+'</table>';$('prefixTable').innerHTML=html;$('guideContent').innerHTML=prefixes.map(([c,n])=>`<button style="display:block;width:100%;text-align:left;margin:5px 0" data-code="${escapeHTML(c)}">${escapeHTML(c)} — ${escapeHTML(n)}</button>`).join('')}
 function openGuide(){$('guide').showModal()}$('guideContent').addEventListener('click',e=>{let b=e.target.closest('[data-code]');if(b){$('category').value=b.dataset.code;$('guide').close()}});
 async function addCategory(){let code=prompt('New SKU prefix (2–6 letters/numbers):');if(code==null)return;code=code.trim().toUpperCase();if(!/^[A-Z0-9]{2,6}$/.test(code))return alert('Use 2–6 uppercase letters or numbers.');if(prefixes.some(x=>x[0]===code))return alert('That prefix already exists.');let name=prompt('Category description:');if(!name||!name.trim())return;prefixes.push([code,name.trim()]);prefixes.sort((a,b)=>a[0].localeCompare(b[0]));await put(META,{key:'prefixes',value:prefixes});renderCategories();$('category').value=code;msg('Category '+code+' added. Back up your data to preserve it.')}
-function tabRev4(){tab('rev4')}function tab(n){for(let x of ['capture','review','labels','reports','wholesale','vinted','backup','rev4']){$(x).hidden=x!==n;$('t'+x[0].toUpperCase()+x.slice(1)).classList.toggle('active',x===n)}if(n==='review')renderProducts();if(n==='labels')renderQueue();if(n==='reports'){renderReport();initRetailSales();renderRetailSales()}if(n==='wholesale'){renderWholesale();updateWholesaleProduct();updateWholesaleOrderTotal()}if(n==='rev4')renderRev4();if(n==='vinted')renderVinted()}
+function tabRev4(){tab('rev4')}function tab(n){for(let x of ['capture','review','labels','reports','wholesale','vinted','backup','rev4']){$(x).hidden=x!==n;$('t'+x[0].toUpperCase()+x.slice(1)).classList.toggle('active',x===n)}if(n==='review')renderProducts();if(n==='labels')renderQueue();if(n==='reports'){initBusinessReports();renderReport();initRetailSales();renderRetailSales()}if(n==='wholesale'){renderWholesale();updateWholesaleProduct();updateWholesaleOrderTotal()}if(n==='rev4')renderRev4();if(n==='vinted')renderVinted()}
 function setPhoto(data){photoGallery=data?[data]:[];thumbnailIndex=0;renderPhotoGallery()}
 function renderPhotoGallery(){thumbnailIndex=Math.max(0,Math.min(thumbnailIndex,photoGallery.length-1));photoData=photoGallery[thumbnailIndex]||null;$('preview').src=photoData||'';$('preview').style.display='none';$('photoGallery').innerHTML=photoGallery.length?photoGallery.map((src,i)=>`<div class="photoTile ${i===thumbnailIndex?'chosen':''}"><img src="${src}" alt="View photo ${i+1}" role="button" tabindex="0" onclick="viewDraftPhotos(false,${i})"><small>${i===thumbnailIndex?'✓ Inventory thumbnail':'Photo '+(i+1)}</small><button type="button" data-thumb="${i}" ${i===thumbnailIndex?'disabled':''}>Use as thumbnail</button><button type="button" data-crop="${i}">Crop / Rotate</button><button type="button" data-replace="${i}">Replace</button><button type="button" data-remove="${i}">Remove</button><button type="button" onclick="movePhoto(false,${i},-1)">Move left</button><button type="button" onclick="movePhoto(false,${i},1)">Move right</button></div>`).join(''):'<p class="note">No photos yet. Add one or more photographs above.</p>'}
 let replacePhotoIndex=null;
@@ -286,19 +345,19 @@ function downloadPriceTagPdf() {
 
 function printLabels(){let expanded=queue.flatMap(x=>Array.from({length:x.qty},()=>x.sku));if(!expanded.length)return msg('Queue some SKU labels first.',true);if(expanded.length>3000)return msg('Print batches of 3000 labels or fewer.',true);let fmt=$('labelFormat').value,html='';if(fmt==='price')return printPriceTags(expanded);for(let i=0;i<expanded.length;i+=30){let slice=expanded.slice(i,i+30);html+=`<div class="sheetPage"><div class="sheetGrid">`+slice.map(s=>`<div class="sticker ${fmt==='text'?'textOnly':''}">${fmt==='barcode'?barcodeSvg(s):''}<span>${escapeHTML(s)}</span></div>`).join('')+'</div></div>'}$('labelSheet').innerHTML=html;msg('Print preview prepared: '+expanded.length+' stickers. Select 4×6 paper, actual size (100%), no margins.');window.print()}
 function exportQueue(){let lines=['SKU,Quantity',...queue.map(x=>csv(x.sku)+','+x.qty)];download('C3D-label-batch-'+stamp()+'.csv','\ufeff'+lines.join('\r\n'),'text/csv')}
-async function exportBackup(){let old=await getAll(LEGACY);download('C3D-full-backup-v1_4-'+stamp()+'.json',JSON.stringify({app:'C3D Inventory Capture',version:'1.4',exportedAt:new Date().toISOString(),items:old,products:await getAll(PRODUCTS),revision:8,rev8Audit:(await getAll(META)).filter(x=>x.key.startsWith('rev8:')),balances,prefixes,locations,queue,wholesaleSales:await getAll(SALES),marketplace:await getAll("marketplace"),customOrders:await getAll("customOrders"),retailSales:await getAll("retailSales"),vinted:await getAll("vinted")}), 'application/json');msg('Backup requested. Check Downloads; keep this file safe.')}async function exportCSV(){let cols=['sku','name','category','type','location','quantity','retail','cost','supplier','source','notes','updatedAt'];let rows=balances.map(b=>{let p=resolveProduct(b.productId)||{};return [p.sku,p.name,p.category,p.type,b.location,b.qty,p.retail,p.cost,p.supplier,p.source,p.notes,p.updatedAt]});download('C3D-stock-'+stamp()+'.csv','\ufeff'+[cols,...rows].map(r=>r.map(csv).join(',')).join('\r\n'),'text/csv');msg('Stock CSV requested.')}async function importBackup(){
+async function exportBackup(){let old=await getAll(LEGACY);download('C3D-full-backup-v1_4-'+stamp()+'.json',JSON.stringify({app:'C3D Inventory Capture',version:'1.4',exportedAt:new Date().toISOString(),items:old,products:await getAll(PRODUCTS),revision:8,rev8Audit:(await getAll(META)).filter(x=>x.key.startsWith('rev8:')),businessRecords:(await getAll(META)).filter(x=>x.key.startsWith('business:')),balances,prefixes,locations,queue,wholesaleSales:await getAll(SALES),marketplace:await getAll("marketplace"),customOrders:await getAll("customOrders"),retailSales:await getAll("retailSales"),vinted:await getAll("vinted")}), 'application/json');msg('Backup requested. Check Downloads; keep this file safe.')}async function exportCSV(){let cols=['sku','name','category','type','location','quantity','retail','cost','supplier','source','notes','updatedAt'];let rows=balances.map(b=>{let p=resolveProduct(b.productId)||{};return [p.sku,p.name,p.category,p.type,b.location,b.qty,p.retail,p.cost,p.supplier,p.source,p.notes,p.updatedAt]});download('C3D-stock-'+stamp()+'.csv','\ufeff'+[cols,...rows].map(r=>r.map(csv).join(',')).join('\r\n'),'text/csv');msg('Stock CSV requested.')}async function importBackup(){
  const f=$('importFile').files[0];if(!f)return msg('Choose a JSON file first.',true);
  msg('Checking backup before making changes: '+f.name+' ...');
  try{
   const d=JSON.parse(await f.text());if(d.app!=='C3D Inventory Capture')throw Error('Not a C3D backup');
-  const defs=[['items',LEGACY],['products',PRODUCTS],['balances',STOCK],['wholesaleSales',SALES],['marketplace','marketplace'],['customOrders','customOrders'],['retailSales','retailSales'],['vinted','vinted'],['rev8Audit',META]];
+  const defs=[['items',LEGACY],['products',PRODUCTS],['balances',STOCK],['wholesaleSales',SALES],['marketplace','marketplace'],['customOrders','customOrders'],['retailSales','retailSales'],['vinted','vinted'],['rev8Audit',META],['businessRecords',META]];
   const existing={};for(const [,store] of defs)existing[store]=await getAll(store);
   let added=0,skipped=0;const planned={};const currentProducts=existing[PRODUCTS]||[];
   const skus=new Map(currentProducts.filter(p=>p.sku).map(p=>[String(p.sku).toUpperCase(),p.id]));
   for(const [key,store] of defs){
    const incoming=Array.isArray(d[key])?d[key]:[];const seen=new Set(existing[store].map(x=>String(store===META?x.key:x.id)));const batch=[];
    for(const x of incoming){
-    if(store===META){if(!x||typeof x.key!=='string'||!x.key.startsWith('rev8:'))throw Error('Invalid upgrade audit record');if(seen.has(x.key)){skipped++;continue}seen.add(x.key);batch.push(x);added++;continue}
+    if(store===META){if(!x||typeof x.key!=='string'||!x.key.startsWith(key==='businessRecords'?'business:':'rev8:'))throw Error('Invalid business or audit record');if(seen.has(x.key)){skipped++;continue}seen.add(x.key);batch.push(x);added++;continue}
     if(!x||typeof x.id!=='string'||!x.id.trim())throw Error('Invalid '+key+' record ID; nothing imported');
     if(seen.has(x.id)){skipped++;continue}
     if(key==='products'){
@@ -314,7 +373,7 @@ async function exportBackup(){let old=await getAll(LEGACY);download('C3D-full-ba
     if(key==='wholesaleSales'&&(!x.customer||!x.sku))throw Error('Invalid wholesale sale; nothing imported');
     seen.add(x.id);batch.push(x);added++;
    }
-   planned[store]=batch;
+   planned[store]=[...(planned[store]||[]),...batch];
   }
   const importedLocations=[...new Set([...locations,...(Array.isArray(d.locations)?d.locations:[]),...existing[STOCK].map(b=>b.location),...planned[STOCK].map(b=>b.location)])].filter(l=>typeof l==='string'&&l.trim());
    if(!added)return msg('Import checked: all '+skipped+' records already present. No changes made.');
@@ -776,5 +835,241 @@ async function commitMerge(){if(mergeBusy)return;if(!mergeSnapshot||!$('mergeRev
 async function undoMerge(key){if(!confirm('Undo this merge? This is allowed only if the products and their stock have not changed since the merge.'))return;try{await rev8Transaction([PRODUCTS,STOCK,META],state=>{const audit=state[META].find(x=>x.key===key);if(!audit||audit.undoneAt)throw Error('Merge is missing or already undone');const ids=audit.afterProducts.map(x=>x.id),p=state[PRODUCTS].filter(x=>ids.includes(x.id)),stock=state[STOCK].filter(x=>ids.includes(x.productId));if(!sameRecords(p,audit.afterProducts)||!sameRecords(stock,audit.afterStock))throw Error('Products or stock changed after merging; undo blocked to protect later work');const before=new Map(audit.beforeStock.map(x=>[x.id,x]));return {writes:[...audit.beforeProducts.map(x=>[PRODUCTS,x]),...audit.afterStock.map(x=>[STOCK,before.get(x.id)||{id:x.id,productId:x.productId,location:x.location,qty:0}]),[META,{...audit,undoneAt:new Date().toISOString()}]]}});await refresh();await renderAudit();msg('Merge undone. Original products and prior counts restored.')}catch(e){msg('Undo NOT saved: '+e.message,true)}}
 // Keep the single-file live app available through its existing home-screen URL.
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(/\/index\.html$/.test(location.pathname)||location.pathname.endsWith('/'))){navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Offline update unavailable:',e.message))}
+
+// Period reports, receipts, and spending use the same local backup as inventory.
+const businessReportFields = {
+  businessLocation:'location', businessReportTitle:'title', businessStart:'start', businessEnd:'end',
+  businessDue:'due', businessStatus:'status', businessRentMonth:'rentMonth', businessPayoutDate:'payoutDate',
+  businessReportNote:'note'
+};
+const businessMoneyFields = {
+  businessGross:'gross', businessCommission:'commission', businessRent:'rent',
+  businessCommunity:'community', businessElectric:'electric', businessCard:'card',
+  businessRefund:'refund', businessPayout:'payout'
+};
+const businessExpenseFields = {
+  expenseDate:'date', expenseKind:'category', expenseLocation:'location', expenseVendor:'vendor',
+  expensePeriod:'period', expenseNote:'note'
+};
+const businessImportPrefix = 'business:';
+
+function initBusinessReports() {
+  const today = new Date().toLocaleDateString('en-CA');
+  $('businessMonth').value ||= today.slice(0,7);
+  $('expenseDate').value ||= today;
+  for (const [id, placeholder] of [['businessLocation','Choose a store or event'],['expenseLocation','Business-wide']]) {
+    const previous = $(id).value;
+    fillSelect($(id), locations, placeholder);
+    if (locations.includes(previous)) $(id).value = previous;
+  }
+  renderBusinessReports();
+}
+
+function readBusinessFields(fields) {
+  return Object.fromEntries(Object.entries(fields).map(([id,key])=>[key,$(id).value.trim()]));
+}
+
+function readBusinessAmounts(fields) {
+  return Object.fromEntries(Object.entries(fields).map(([id,key])=>{
+    const value = $(id).value;
+    return [key,value === '' ? null : Math.round(Number(value)*100)];
+  }));
+}
+
+function addBusinessFiles(files, existing) {
+  const allowed = new Set(['application/pdf','image/jpeg','image/png','image/webp','image/gif']);
+  return Promise.all(Array.from(files, file => {
+    if (!allowed.has(file.type)) throw Error('Choose a PDF, JPEG, PNG, WebP, or GIF.');
+    return new Promise((resolve,reject)=>{
+      const reader = new FileReader();
+      reader.onload = () => resolve({name:file.name,type:file.type,data:reader.result});
+      reader.onerror = () => reject(Error('Could not read '+file.name));
+      reader.readAsDataURL(file);
+    });
+  })).then(items => [...existing,...items.filter(item=>!existing.some(old=>old.data===item.data))]);
+}
+
+function resetBusinessForm(kind) {
+  $('business'+kind+'Form').reset();
+  $('business'+kind+'Key').value = '';
+  if (kind === 'Expense') $('expenseDate').value = new Date().toLocaleDateString('en-CA');
+}
+
+function settlementHasAmounts(report) {
+  return ['commission','rent','community','electric','card','refund','payout'].some(key=>report[key]!=null);
+}
+
+async function saveBusinessReport(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"], button:not([type])');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const entry = {...readBusinessFields(businessReportFields),...readBusinessAmounts(businessMoneyFields)};
+    if (!entry.title || !entry.location || entry.end<entry.start) throw Error('Enter a report name, location and a valid period.');
+    if (entry.payout!=null && !entry.payoutDate) throw Error('Enter the date you received the payout.');
+    if (entry.rent && !entry.rentMonth) throw Error('Enter the month the withheld rent covers.');
+    if (entry.status==='Confirmed zero sales') {
+      if (entry.gross) throw Error('Use zero sales only for a report with zero gross sales.');
+      entry.gross = 0;
+    }
+    const key = $('businessReportKey').value || businessImportPrefix+'report:'+uuid();
+    const previous = await get(META,key);
+    const attachments = await addBusinessFiles($('businessReportFiles').files,previous?.attachments||[]);
+    await rev8Transaction([META], state => {
+      const reports = state[META].filter(row=>row.key.startsWith('business:report:')&&row.key!==key&&row.location===entry.location);
+      if (reports.some(row=>row.start===entry.start&&row.end===entry.end&&row.title.toLowerCase()===entry.title.toLowerCase())) {
+        throw Error('A report for this period is already saved. Open that report to update it.');
+      }
+      if (settlementHasAmounts(entry)&&reports.some(row=>settlementHasAmounts(row)&&row.start<=entry.end&&row.end>=entry.start)) {
+        throw Error('This period overlaps a settlement with deductions or a payout. Edit the existing settlement to avoid counting it twice.');
+      }
+      return {writes:[[META,{...entry,key,kind:'report',attachments}]]};
+    });
+    resetBusinessForm('Report');
+    await renderBusinessReports();
+    msg('Report saved.');
+  } catch (e) {
+    msg(e.message,true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function saveBusinessExpense(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"], button:not([type])');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const entry = {...readBusinessFields(businessExpenseFields),...readBusinessAmounts({expenseAmount:'amount'})};
+    if (!entry.vendor||!entry.note||!(entry.amount>0)) throw Error('Enter the vendor, description, and amount paid.');
+    const key = $('businessExpenseKey').value || businessImportPrefix+'expense:'+uuid();
+    const previous = await get(META,key);
+    const attachments = await addBusinessFiles($('expenseFiles').files,previous?.attachments||[]);
+    await put(META,{...entry,key,kind:'expense',attachments});
+    resetBusinessForm('Expense');
+    await renderBusinessReports();
+    msg('Expense saved.');
+  } catch (e) {
+    msg(e.message,true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function businessMoney(value) {
+  return value==null ? '—' : money(value/100);
+}
+
+function reportCoversSale(report,sale) {
+  const locationMatches = report.location===sale.location ||
+    (report.location==='Wild West'&&/^Wild West [ABC]$/.test(sale.location));
+  return locationMatches && sale.date<=report.end && (sale.periodStart||sale.date)>=report.start;
+}
+
+function businessBottomLine(month, reports, expenses, sales) {
+  const inMonth = value=>value?.startsWith(month);
+  const total = (rows, getAmount)=>rows.reduce((sum,row)=>sum+(getAmount(row)||0),0);
+  const monthlySales = sales.filter(sale=>inMonth(sale.date));
+  const gross = total(monthlySales,sale=>Math.round(retailGross(sale)*100));
+  const unknownCosts = monthlySales.filter(sale=>retailGross(sale)>0&&sale.unitCost==null).length;
+  const productCosts = total(monthlySales,sale=>Math.round((sale.unitCost||0)*(sale.qty||0)*100));
+  const curatedReports = reports.filter(report=>report.status==='Complete'||report.status==='Confirmed zero sales');
+  const statements = curatedReports.filter(report=>inMonth(report.end));
+  const eligibleRent = curatedReports.filter(report=>inMonth(report.rentMonth||report.end));
+  const withheld = total(statements,r=>(r.commission||0)+(r.community||0)+(r.electric||0)+(r.card||0)-(r.refund||0))+total(eligibleRent,r=>r.rent);
+  const legacyCosts = total(monthlySales,row=>{
+    const applies = field=>curatedReports.some(report=>report[field]!=null&&reportCoversSale(report,row));
+    const commission = applies('commission') ? 0 : Number(row.commission||0);
+    const rent = applies('rent') ? 0 : Number(row.boothRent||0);
+    const card = applies('card') ? 0 : Number(row.cardSurcharge||0);
+    return Math.round((commission+rent+card+Number(row.eventFee||0))*100);
+  });
+  const paid = expenses.filter(e=>inMonth(e.date));
+  const operating = total(expenses.filter(e=>inMonth(e.period||e.date)&&!['Materials and stock','Equipment'].includes(e.category)),e=>e.amount);
+  const payments = total(paid,e=>e.amount);
+  const payouts = total(reports.filter(r=>inMonth(r.payoutDate)),r=>r.payout);
+  const lines = [
+    ['Recorded retail and wholesale sales',gross],
+    ['Known cost of sold products',productCosts],
+    ['Recorded statement deductions and event fees',withheld+legacyCosts],
+    ['Operating expenses paid separately',operating],
+    [unknownCosts?'Amount after known costs (product costs incomplete)':'Amount after recorded costs',gross-productCosts-withheld-legacyCosts-operating],
+    ['Materials and stock purchases paid',total(paid.filter(e=>e.category==='Materials and stock'),e=>e.amount)],
+    ['Equipment purchases paid',total(paid.filter(e=>e.category==='Equipment'),e=>e.amount)],
+    ['All purchases and expenses paid',payments],
+    ['Store payouts recorded as received',payouts]
+  ];
+  return '<h3>Monthly business summary</h3><p class="note">Materials and machines are shown as purchases. The amount after recorded costs uses product costs from sale records and operating expenses. Payouts and purchases below show recorded cash movement; cash and event receipts can also appear in sales.</p>'+
+    '<table><tr><th>Measure</th><th>Amount</th></tr>'+lines.map(([label,value])=>'<tr><td>'+label+'</td><td>'+businessMoney(value)+'</td></tr>').join('')+'</table>';
+}
+
+function businessAttachments(row) {
+  return (row.attachments||[]).map((item,index)=>'<button type="button" data-business-file="'+index+'" data-business-record="'+escapeHTML(row.key)+'">'+escapeHTML(item.name)+'</button>').join('');
+}
+
+async function renderBusinessReports() {
+  const month = $('businessMonth').value;
+  if (!month) return;
+  const [records,sales,wholesale] = await Promise.all([getAll(META),getAll('retailSales'),getAll(SALES)]);
+  const reports = records.filter(row=>row.key.startsWith('business:report:'));
+  const expenses = records.filter(row=>row.key.startsWith('business:expense:'));
+  const retail = sales.map(sale=>!sale.reportedCommission&&!Number(sale.commissionRate)&&!Number(sale.commission)
+    ? {...sale,commission:saleCommission(sale.qty,sale.unitPrice,shopCommissionRate(sale.location))}
+    : sale);
+  const combined = [...retail,...wholesale.map(sale=>({...sale, location:'Wholesale',unitCost:sale.unitCost??null}))];
+  $('businessBottomLine').innerHTML = businessBottomLine(month,reports,expenses,combined);
+  const today = new Date().toLocaleDateString('en-CA');
+  const shown = reports.filter(r=>r.end.slice(0,7)===month||r.due?.slice(0,7)===month||
+    (r.due&&r.due<today&&!['Complete','Confirmed zero sales'].includes(r.status)));
+  $('businessReports').innerHTML = shown.length ? shown.sort((a,b)=>a.end.localeCompare(b.end)).map(report=>{
+    const amount = retail.filter(sale=>reportCoversSale(report,sale)).reduce((sum,sale)=>sum+Math.round(retailGross(sale)*100),0);
+    const status = report.gross!=null&&report.gross!==amount?'Needs review':report.due&&report.due<today&&report.status==='Due'?'Overdue':report.status;
+    const comparison = report.gross==null ? '' :
+      ' · Statement '+businessMoney(report.gross)+' · Entered '+businessMoney(amount)+' · Difference '+businessMoney(report.gross-amount);
+    return '<div class="item"><div class="details"><b>'+escapeHTML(report.location+' — '+report.title)+'</b><p class="note">'+
+      escapeHTML(report.start+' through '+report.end+' · '+status+comparison)+'</p><div class="actions">'+
+      '<button type="button" data-business-edit="'+escapeHTML(report.key)+'">Edit report</button>'+businessAttachments(report)+'</div></div></div>';
+  }).join('') : '<p class="note">No reports scheduled or received for this month.</p>';
+  const monthExpenses = expenses.filter(row=>row.date.startsWith(month));
+  $('businessExpenses').innerHTML = monthExpenses.length ? monthExpenses.sort((a,b)=>b.date.localeCompare(a.date)).map(expense=>
+    '<div class="item"><div class="details"><b>'+escapeHTML(expense.vendor+' — '+expense.note)+'</b><p class="note">'+
+    escapeHTML(expense.date+' · '+expense.category+' · '+businessMoney(expense.amount))+'</p><div class="actions">'+
+    '<button type="button" data-business-edit="'+escapeHTML(expense.key)+'">Edit expense</button>'+businessAttachments(expense)+'</div></div></div>'
+  ).join('') : '<p class="note">No expenses recorded for this month.</p>';
+}
+
+$('businessMonth').addEventListener('change',renderBusinessReports);
+$('businessReportForm').addEventListener('submit',saveBusinessReport);
+$('businessExpenseForm').addEventListener('submit',saveBusinessExpense);
+$('businessNewReport').addEventListener('click',()=>resetBusinessForm('Report'));
+$('businessNewExpense').addEventListener('click',()=>resetBusinessForm('Expense'));
+$('businessPanel').addEventListener('click',async event=>{
+  const button = event.target.closest('[data-business-edit],[data-business-file]');
+  if (!button) return;
+  const row = await get(META,button.dataset.businessEdit||button.dataset.businessRecord);
+  if (!row) return;
+  if (button.dataset.businessFile!=null) {
+    const file = row.attachments?.[Number(button.dataset.businessFile)];
+    if (!file || !/^data:(?:application\/pdf|image\/(?:jpeg|png|webp|gif));base64,/.test(file.data)) return;
+    const anchor = document.createElement('a');
+    anchor.href = file.data;
+    anchor.download = file.name;
+    anchor.click();
+    return;
+  }
+  const report = row.kind==='report';
+  const kind = report?'Report':'Expense';
+  resetBusinessForm(kind);
+  $('business'+kind+'Key').value = row.key;
+  for (const [id,key] of Object.entries(report?businessReportFields:businessExpenseFields)) $(id).value = row[key]??'';
+  for (const [id,key] of Object.entries(report?businessMoneyFields:{expenseAmount:'amount'})) {
+    $(id).value = row[key]==null?'':(row[key]/100).toFixed(2);
+  }
+  $('business'+kind+'Form').scrollIntoView({block:'start'});
+});
 
 </script><!-- REV8 END --></body></html>
