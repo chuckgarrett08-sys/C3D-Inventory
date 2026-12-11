@@ -34,7 +34,7 @@
 <div id="tagDestinationRow" hidden><label for="tagDestination">Print destination</label><select id="tagDestination"><option value="">Choose a location or booth</option></select></div>
 <label>Copies to add</label><input id="labelQty" type="number" min="1" max="1000" value="5"></div></div><div class="actions"><button onclick="addLabelBySearch()">+ Add to print queue</button><button onclick="clearQueue()">Clear queue</button></div><div id="queueList"></div><div class="actions"><button class="primary" onclick="printLabels()">🖨 Print 4×6 sheets</button><button type="button" id="downloadTagPdf" onclick="downloadPriceTagPdf()" hidden>Download 4 × 6 PDF</button><button onclick="exportQueue()">⬇ Export batch CSV</button></div><p class="note">These are internal Code 128 SKU barcodes, not registered retail UPCs. This standalone app creates a browser print sheet; it does not communicate directly with the printer.</p></section></div>
 <div id="reports" hidden>
-<section id="retailSalesPanel"><h2>Retail / event sales by location</h2><p class="note">Use the date the item sold, even when entering a report later. Scan or type a SKU to deduct stock, or enter a description for an untagged sale. Enter each sale once.</p><div class="grid"><div><label>Sale date</label><input type="date" id="rsDate"><label>Location / event</label><select id="rsLocation"></select><label for="rsSku">Product SKU</label><input id="rsSku" placeholder="Scan or type SKU"><label for="rsDescription">Description for an untagged sale</label><input id="rsDescription" placeholder="Use when the SKU is unknown"><label class="inline"><input type="checkbox" id="rsReportOnly"> Record sale without deducting stock</label><label>Quantity</label><input id="rsQty" type="number" min="1" step="1" value="1"></div><div><label>Unit selling price ($)</label><input id="rsPrice" type="number" min="0" step="0.01"><label>Payment method</label><select id="rsPayment"><option>Unknown</option><option>Cash</option><option>Venmo</option><option>Cash App</option><option>Credit Card</option><option>Other</option></select><label>Event / transaction note</label><input id="rsNote" placeholder="Optional"><label>Event name (optional)</label><input id="rsEvent"><label>Event fee ($, reporting only)</label><input id="rsFee" type="number" min="0" step="0.01" value="0"></div></div><div class="actions"><button onclick="saveRetailSale()" id="rsSave">Record sale</button><button onclick="renderRetailSales()">Refresh sales report</button><button onclick="printRetailSales()">Print sales report</button><button onclick="exportRetailSalesCSV()">Export sales CSV</button></div><div class="grid">
+<section id="retailSalesPanel"><h2>Retail / event sales by location</h2><p class="note">Use the date the item sold, even when entering a report later. Scan or type a SKU to deduct stock, or enter a description for an untagged sale. Enter each sale once.</p><div class="grid"><div><label>Sale date</label><input type="date" id="rsDate"><label>Location / event</label><select id="rsLocation"></select><label for="rsSku">Product SKU</label><input id="rsSku" placeholder="Scan or type SKU" autocomplete="off"><div id="rsProductMatch" class="note" aria-live="polite"></div><label for="rsDescription">Product description</label><input id="rsDescription" placeholder="Search products or enter an untagged item" autocomplete="off"><div id="rsProductSuggestions" class="actions" aria-label="Matching products"></div><label class="inline"><input type="checkbox" id="rsReportOnly"> Record sale without deducting stock</label><label>Quantity</label><input id="rsQty" type="number" min="1" step="1" value="1"></div><div><label>Unit selling price ($)</label><input id="rsPrice" type="number" min="0" step="0.01"><label>Payment method</label><select id="rsPayment"><option>Unknown</option><option>Cash</option><option>Venmo</option><option>Cash App</option><option>Credit Card</option><option>Other</option></select><label>Event / transaction note</label><input id="rsNote" placeholder="Optional"><label>Event name (optional)</label><input id="rsEvent"><label>Event fee ($, reporting only)</label><input id="rsFee" type="number" min="0" step="0.01" value="0"></div></div><div class="actions"><button onclick="saveRetailSale()" id="rsSave">Record sale</button><button onclick="renderRetailSales()">Refresh sales report</button><button onclick="printRetailSales()">Print sales report</button><button onclick="exportRetailSalesCSV()">Export sales CSV</button></div><div class="grid">
 <div><label for="rsPeriod">Sales period</label><select id="rsPeriod"><option value="all">All dates</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="range">Custom dates</option></select></div>
 <div><label for="rsFilterLocation">Sales location</label><select id="rsFilterLocation"></select></div>
 <div id="rsDayField" hidden><label for="rsDay">Date</label><input type="date" id="rsDay"></div>
@@ -455,6 +455,54 @@ function initRetailSales(){
  if(locations.includes(priorFilter))filter.value=priorFilter;
  if(!$('rsDate').value)$('rsDate').value=new Date().toLocaleDateString('en-CA');
 }
+let suggestedSalePrice = '';
+
+function updateSaleProduct() {
+ const sku = $('rsSku').value.trim().toUpperCase();
+ const product = sku ? products.find(item => productCodes(item).includes(sku)) : null;
+ const price = $('rsPrice');
+ const canFillPrice = price.value === '' || price.value === suggestedSalePrice;
+ const retail = product?.retail;
+ suggestedSalePrice = '';
+ if(canFillPrice){
+  suggestedSalePrice = retail !== '' && retail != null && Number.isFinite(Number(retail)) && Number(retail) >= 0
+   ? Number(retail).toFixed(2) : '';
+  price.value = suggestedSalePrice;
+ }
+ $('rsProductMatch').textContent = product ? product.sku+' — '+product.name : sku ? 'SKU not found' : '';
+ renderSaleSuggestions();
+}
+
+function renderSaleSuggestions() {
+ const container = $('rsProductSuggestions');
+ container.replaceChildren();
+ if($('rsSku').value.trim())return;
+ const terms = $('rsDescription').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ if(terms.join('').length < 2)return;
+ const matches = products.filter(product => product.sku && terms.every(term => productSearchText(product).includes(term)));
+ for(const product of matches.slice(0,8)){
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.textContent = product.sku+' — '+product.name;
+  option.addEventListener('click',()=>{
+   $('rsSku').value=product.sku;
+   updateSaleProduct();
+  });
+  container.append(option);
+ }
+}
+
+$('rsSku').addEventListener('input',updateSaleProduct);
+$('rsDescription').addEventListener('input',()=>{
+ if($('rsSku').value){
+  $('rsSku').value='';
+  updateSaleProduct();
+ }else{
+  renderSaleSuggestions();
+ }
+});
+$('rsPrice').addEventListener('input',()=>{suggestedSalePrice='';});
+
 async function saveRetailSale(){
  if(retailSaleBusy)return;
  if(storageMode!=='indexeddb')return msg('Sales disabled until permanent browser storage is available.',true);
@@ -494,6 +542,7 @@ async function saveRetailSale(){
   for(const id of ['rsSku','rsDescription','rsNote','rsPrice'])$(id).value='';
   $('rsQty').value='1';
   $('rsReportOnly').checked=false;
+  updateSaleProduct();
   msg(deductStock?'Sale recorded and stock reduced at '+loc+'.':'Sale recorded for reporting at '+loc+'.');
  }catch(e){msg('Sale NOT recorded: '+e.message,true)}finally{retailSaleBusy=false;$('rsSave').disabled=false}
 }
