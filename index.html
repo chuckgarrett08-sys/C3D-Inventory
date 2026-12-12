@@ -31,7 +31,7 @@
 <div id="capture"><section><details><summary>Daily reminder dashboard — 9 AM / 8 PM</summary><div id="dailyDashboard"></div><button type="button" onclick="renderDaily()">Refresh reminders</button><p class="note">In-app reminders only; no background notifications.</p></details></section><section><h2 id="formTitle">New product / location count</h2><div class="grid3"><div class="stat"><small>Saved this session</small><strong id="sessionCount">0</strong></div><div class="stat"><small>Units at selected location</small><strong id="locationCount">0</strong></div><div class="stat"><small>Units across locations</small><strong id="totalCount">0</strong></div></div><p class="note">Search existing products first. Set Actual Count is the default so a recount will not accidentally double your stock.</p><label for="lookup">Find existing product by SKU or name</label><input id="lookup" placeholder="e.g., MAG-042 or Highland Cow"><div id="matches"></div><div class="actions"><button onclick="newProduct()">+ New product</button><button onclick="openGuide()">? Code Guide</button></div><form id="form"><input id="productId" type="hidden"><label>Location</label><select id="location"></select><div class="grid"><div><label>Category</label><div class="inline"><select id="category"></select><button type="button" onclick="openGuide()">?</button></div></div><div><label>SKU / product code</label><input id="sku" placeholder="Existing code or leave blank for new" autocomplete="off"></div><div><label>Product name *</label><input id="name" required placeholder="Product name"></div><div><label>Product type (optional)</label><input id="type" placeholder="e.g., metal décor"></div><div><label>Retail price ($)</label><input id="retail" type="number" min="0" step=".01"></div><div><label>Unit cost ($)</label><input id="cost" type="number" min="0" step=".01"></div><div><label>Supplier</label><input id="supplier" list="supplierOptions" placeholder="e.g., Dollar Tree"></div><div><datalist id="supplierOptions"></datalist><label>Source</label><select id="source"><option>Made by C3D</option><option>Purchased for resale</option><option>Other</option></select></div></div><label>Product photographs</label><p class="note">Add front, back, side or detail photos. Select one as the inventory thumbnail. Existing photos are retained until you remove them.</p><div class="actions"><button type="button" class="primary" onclick="openProductCamera()">📷 Take Photo</button><button type="button" onclick="openProductGallery()">🖼 Choose Existing Photos</button></div><input id="cameraPhoto" type="file" accept="image/*" capture="environment" hidden><input id="photo" type="file" accept="image/*" multiple hidden><p class="note">Take Photo opens the tablet camera while you are entering this product. The photo attaches here; then continue to Quantity and Save & Next.</p><div id="photoGallery" class="photoGallery" aria-live="polite"></div><img id="preview" alt="Selected product photo" class="hidden"><label>Notes</label><textarea id="notes"></textarea><div class="grid"><div><label>Inventory action</label><select id="operation"><option value="set">Set Actual Count</option><option value="add">Add Stock</option><option value="transfer">Transfer Stock</option><option value="remove">Remove Stock / Damage / Loss</option></select></div><div><label>Quantity *</label><input id="quantity" type="number" min="0" step="1" value="1" required></div></div><div id="removalRow" class="hidden"><p class="note">Removals use the saved product details and unit cost. Save any product edits before removing stock.</p><label>Removal reason</label><select id="removalReason"><option>Customer damage</option><option>Shop damage</option><option>Lost / missing</option><option>Count correction</option><option>Other removal</option></select><label>Removal notes</label><input id="removalNotes" placeholder="Optional details"></div><div id="transferRow" class="hidden"><label>Transfer TO location</label><select id="toLocation"></select></div><div class="actions"><button class="primary" id="save" type="submit">💾 Save & Next</button><button type="button" onclick="resetForm()">Cancel / Clear</button><label class="inline" style="margin:0"><input type="checkbox" id="queueAfterSave" checked> Add labels to queue</label></div></form></section></div>
 <div id="review" hidden><section><h2>Product master & stock by location</h2><label>Search</label><input id="reviewSearch" placeholder="SKU, name, type, supplier"><label>Location filter</label><select id="filterLocation"></select><div id="reviewStats" class="status"></div><div id="entries"></div></section></div>
 <div id="labels" hidden><section><h2>DYMO 4XL labels</h2><p class="note">4×6 shipping-label print-and-cut layout. Each sheet fits 8 booth price tags or 30 small SKU stickers, with cutting guides. Test scanner readability before making a large batch. Print at <b>100% / actual size</b> and choose <b>4 × 6 inches</b> paper.</p><div class="grid"><div><label>Find SKU or product</label><input id="labelSearch" placeholder="MAG-042"><div id="labelMatches"></div></div><div><label>Label format</label><select id="labelFormat"><option value="barcode">Code 128 barcode + SKU</option><option value="text">SKU only</option><option value="price">Booth price tag (1.5 × 1.35 inches)</option></select>
-<div id="tagDestinationRow" hidden><label for="tagDestination">Print destination</label><select id="tagDestination"><option value="">Choose a location or booth</option></select></div>
+<div id="tagDestinationRow" hidden><label for="tagDestination">Destination for tags you add</label><select id="tagDestination"><option value="">Choose a location or booth</option></select></div>
 <label>Copies to add</label><input id="labelQty" type="number" min="1" max="1000" value="5"></div></div><div class="actions"><button onclick="addLabelBySearch()">+ Add to print queue</button><button onclick="clearQueue()">Clear queue</button></div><div id="queueList"></div><div class="actions"><button class="primary" onclick="printLabels()">🖨 Print 4×6 sheets</button><button type="button" id="downloadTagPdf" onclick="downloadPriceTagPdf()" hidden>Download 4 × 6 PDF</button><button onclick="exportQueue()">⬇ Export batch CSV</button></div><p class="note">These are internal Code 128 SKU barcodes, not registered retail UPCs. This standalone app creates a browser print sheet; it does not communicate directly with the printer.</p></section></div>
 <div id="reports" hidden>
 <section id="businessPanel">
@@ -162,11 +162,63 @@ function historicalStatus(){let total=Object.values(HISTORICAL_MAX).reduce((a,b)
 function historicalConflict(sku,name){if(!reserved(sku))return false;const known=HISTORICAL_NAMES[sku];return !known || known.trim().toLowerCase()!==String(name).trim().toLowerCase()}
 
 async function atomicWrite(writes){if(storageMode!=='indexeddb'||!db)throw Error('Permanent storage required');return new Promise((resolve,reject)=>{const tx=db.transaction([...new Set(writes.map(w=>w[0]))],'readwrite');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Transaction aborted'));try{for(const [store,record] of writes)tx.objectStore(store).put(record)}catch(e){tx.abort();reject(e)}})}
-async function saveProduct(e){e.preventDefault();let id=$('productId').value,old=id?products.find(x=>x.id===id):null,name=$('name').value.trim(),cat=$('category').value,sku=$('sku').value.trim().toUpperCase(),qty=Number($('quantity').value),location=$('location').value,op=$('operation').value;if(!name||!validQty(qty))return msg('Product name and whole-number quantity are required.',true);if(!old&&products.some(p=>p.name.trim().toLowerCase()===name.toLowerCase())&&!confirm('An item with this name already exists. Create a separate product anyway? Use Find by Photo or Products to check first.'))return;if(!old&&!sku){if(!confirm('Assign suggested '+nextSKU(cat)+'? This checks the embedded historical SKU registry and saved products.'))return;sku=nextSKU(cat)}if(!old&&sku&&historicalConflict(sku,name)){if(!confirm('Recover historical SKU '+sku+' for '+name+'? Confirm this is the ORIGINAL product bearing this code, not a new assignment.'))return msg('Historical recovery cancelled.',true);}if(sku&&!/^[A-Z0-9]+-[A-Z0-9]+$/.test(sku))return msg('SKU format should look like MAG-042.',true);if(products.some(p=>productCodes(p).includes(sku)&&p.id!==id))return msg('SKU '+sku+' already belongs to another product. Select the existing product instead.',true);if(op==='transfer'&&(!old||!sku))return msg('Save a product before transferring its stock.',true);let dest=$('toLocation').value;if(op==='transfer'&&dest===location)return msg('Choose a different destination.',true);let from=balances.find(b=>b.productId===id&&b.location===location)?.qty??0;if(op==='remove')return saveRemoval(old,qty,location);if(op==='transfer'&&qty===0)return msg('Enter a positive transfer quantity.',true);if(op==='transfer'&&qty>from)return msg('Not enough stock at source to transfer.',true);let p={...old,id:id||uuid(),sku,name,category:cat,type:$('type').value.trim(),retail:$('retail').value===''?null:Number($('retail').value),cost:$('cost').value===''?null:Number($('cost').value),supplier:$('supplier').value.trim(),source:$('source').value,notes:$('notes').value.trim(),photo:photoGallery[thumbnailIndex]||null,photos:[...photoGallery],thumbnailIndex:thumbnailIndex,updatedAt:new Date().toISOString()};$('save').disabled=true;try{let source={id:p.id+'|'+location,productId:p.id,location,qty:op==='set'?qty:op==='add'?from+qty:from-qty};let writes=[[PRODUCTS,p],[STOCK,source]];if(op==='transfer'){let to=balances.find(b=>b.productId===p.id&&b.location===dest)?.qty??0;writes.push([STOCK,{id:p.id+'|'+dest,productId:p.id,location:dest,qty:to+qty}])}await rev8Transaction([PRODUCTS,STOCK],state=>{const current=state[PRODUCTS].find(x=>x.id===p.id);if(old&&(!current||JSON.stringify(current)!==JSON.stringify(old)))throw Error('Product changed in another tab; reopen before saving');if(!old&&state[PRODUCTS].some(x=>!x.mergedInto&&productCodes(x).includes(p.sku)))throw Error('SKU was assigned in another tab; reopen before saving');for(const [,row] of writes.filter(w=>w[0]===STOCK)){const now=state[STOCK].find(x=>x.productId===row.productId&&x.location===row.location)?.qty??0;const before=balances.find(x=>x.productId===row.productId&&x.location===row.location)?.qty??0;if(now!==before)throw Error('Stock changed in another tab; reopen before saving')}return {writes}});if(op!=='transfer'&&$('queueAfterSave').checked&&p.sku)queueAdd(p.sku,op==='set'?qty:qty||1);session++;await refresh();msg('✓ Saved '+p.name+' at '+location+'. '+(op==='set'?'Actual count '+qty:op==='add'?'Added '+qty:'Transferred '+qty)+'.');resetForm()}catch(err){msg('NOT SAVED: '+err.message,true)}finally{$('save').disabled=false}}
+async function saveProduct(e){e.preventDefault();let id=$('productId').value,old=id?products.find(x=>x.id===id):null,name=$('name').value.trim(),cat=$('category').value,sku=$('sku').value.trim().toUpperCase(),qty=Number($('quantity').value),location=$('location').value,op=$('operation').value;if(!name||!validQty(qty))return msg('Product name and whole-number quantity are required.',true);if(!old&&products.some(p=>p.name.trim().toLowerCase()===name.toLowerCase())&&!confirm('An item with this name already exists. Create a separate product anyway? Use Find by Photo or Products to check first.'))return;if(!old&&!sku){if(!confirm('Assign suggested '+nextSKU(cat)+'? This checks the embedded historical SKU registry and saved products.'))return;sku=nextSKU(cat)}if(!old&&sku&&historicalConflict(sku,name)){if(!confirm('Recover historical SKU '+sku+' for '+name+'? Confirm this is the ORIGINAL product bearing this code, not a new assignment.'))return msg('Historical recovery cancelled.',true);}if(sku&&!/^[A-Z0-9]+-[A-Z0-9]+$/.test(sku))return msg('SKU format should look like MAG-042.',true);if(products.some(p=>productCodes(p).includes(sku)&&p.id!==id))return msg('SKU '+sku+' already belongs to another product. Select the existing product instead.',true);if(op==='transfer'&&(!old||!sku))return msg('Save a product before transferring its stock.',true);let dest=$('toLocation').value;if(op==='transfer'&&dest===location)return msg('Choose a different destination.',true);let from=balances.find(b=>b.productId===id&&b.location===location)?.qty??0;if(op==='remove')return saveRemoval(old,qty,location);if(op==='transfer'&&qty===0)return msg('Enter a positive transfer quantity.',true);if(op==='transfer'&&qty>from)return msg('Not enough stock at source to transfer.',true);let p={...old,id:id||uuid(),sku,name,category:cat,type:$('type').value.trim(),retail:$('retail').value===''?null:Number($('retail').value),cost:$('cost').value===''?null:Number($('cost').value),supplier:$('supplier').value.trim(),source:$('source').value,notes:$('notes').value.trim(),photo:photoGallery[thumbnailIndex]||null,photos:[...photoGallery],thumbnailIndex:thumbnailIndex,updatedAt:new Date().toISOString()};$('save').disabled=true;try{let source={id:p.id+'|'+location,productId:p.id,location,qty:op==='set'?qty:op==='add'?from+qty:from-qty};let writes=[[PRODUCTS,p],[STOCK,source]];if(op==='transfer'){let to=balances.find(b=>b.productId===p.id&&b.location===dest)?.qty??0;writes.push([STOCK,{id:p.id+'|'+dest,productId:p.id,location:dest,qty:to+qty}])}await rev8Transaction([PRODUCTS,STOCK],state=>{const current=state[PRODUCTS].find(x=>x.id===p.id);if(old&&(!current||JSON.stringify(current)!==JSON.stringify(old)))throw Error('Product changed in another tab; reopen before saving');if(!old&&state[PRODUCTS].some(x=>!x.mergedInto&&productCodes(x).includes(p.sku)))throw Error('SKU was assigned in another tab; reopen before saving');for(const [,row] of writes.filter(w=>w[0]===STOCK)){const now=state[STOCK].find(x=>x.productId===row.productId&&x.location===row.location)?.qty??0;const before=balances.find(x=>x.productId===row.productId&&x.location===row.location)?.qty??0;if(now!==before)throw Error('Stock changed in another tab; reopen before saving')}return {writes}});if(op!=='transfer'&&$('queueAfterSave').checked&&p.sku)queueAdd(p.sku,op==='set'?qty:qty||1,location);session++;await refresh();msg('✓ Saved '+p.name+' at '+location+'. '+(op==='set'?'Actual count '+qty:op==='add'?'Added '+qty:'Transferred '+qty)+'.');resetForm()}catch(err){msg('NOT SAVED: '+err.message,true)}finally{$('save').disabled=false}}
 $('form').addEventListener('submit',saveProduct);$('sku').addEventListener('change',()=>{if($('productId').value)return;let code=$('sku').value.trim().toUpperCase(),p=products.find(p=>productCodes(p).includes(code));if(p)loadProduct(p.id);else if(reserved(code))msg('Historical code reserved. Enter the original product details and confirm recovery when saving. Never assign to a different product.',true)});
 function renderProducts(){if(!db)return;let q=$('reviewSearch').value.toLowerCase(),loc=$('filterLocation').value,shown=products.filter(p=>productSearchText(p).includes(q)&&(!loc||balances.some(b=>b.productId===p.id&&b.location===loc&&b.qty>0))).sort((a,b)=>a.name.localeCompare(b.name));$('reviewStats').textContent=products.length+' master products · '+balances.reduce((n,b)=>n+b.qty,0)+' units · '+shown.length+' shown';$('entries').innerHTML=shown.length?shown.map(p=>{let rows=balances.filter(b=>b.productId===p.id&&b.qty>0).map(b=>escapeHTML(b.location)+': '+b.qty).join(' · ')||'No units recorded';return `<div class="item">${p.photo?`<img src="${p.photo}" alt="View product photos" role="button" tabindex="0" data-view-product="${escapeHTML(p.id)}">`:'<div style="width:74px">📦</div>'}<div class="details"><b>${escapeHTML(p.sku||'No SKU')} — ${escapeHTML(p.name)}</b><br><small>${escapeHTML(rows)}<br>Retail ${money(p.retail)} · Cost ${money(p.cost)}</small><div class="actions"><button data-edit="${escapeHTML(p.id)}">Edit / Count</button><button data-label="${escapeHTML(p.sku)}">Add 5 labels</button></div></div></div>`}).join(''):'<p class="note">No matching products.</p>'}
 $('reviewSearch').addEventListener('input',renderProducts);$('filterLocation').addEventListener('change',renderProducts);$('entries').addEventListener('click',e=>{let b=e.target.closest('[data-edit]');if(b)loadProduct(b.dataset.edit);b=e.target.closest('[data-label]');if(b){queueAdd(b.dataset.label,5);tab('labels')}});
-function queueAdd(sku,n){sku=products.find(p=>productCodes(p).includes(String(sku).toUpperCase()))?.sku||sku;if(!sku||!Number.isInteger(n)||n<1)return;let found=queue.find(x=>x.sku===sku);if(found)found.qty+=n;else queue.push({sku,qty:n});renderQueue()}function addLabelBySearch(){let s=$('labelSearch').value.trim().toUpperCase(),n=Number($('labelQty').value);if(!products.some(p=>productCodes(p).includes(s)))return msg('Select a saved product SKU first.',true);if(!Number.isInteger(n)||n<1||n>1000)return msg('Enter 1–1000 copies.',true);queueAdd(s,n);msg(n+' labels for '+s+' added to queue.')}function clearQueue(){if(confirm('Clear all queued labels?')){queue=[];renderQueue()}}function renderQueue(){let total=queue.reduce((a,x)=>a+x.qty,0);$('queueList').innerHTML='<h3>Queue: '+total+' stickers / '+Math.ceil(total/labelsPerSheet())+' sheet(s)</h3>'+(queue.length?'<table><tr><th>SKU</th><th>Copies</th><th></th></tr>'+queue.map((x,i)=>`<tr><td>${escapeHTML(x.sku)}</td><td><input class="qty" type="number" min="1" max="1000" value="${x.qty}" data-q="${i}"></td><td><button data-remove="${i}">Remove</button></td></tr>`).join('')+'</table>':'<p class="note">No labels queued yet.</p>')}$('queueList').addEventListener('change',e=>{if(e.target.matches('[data-q]')){let n=Number(e.target.value);if(validQty(n)&&n>0&&n<=1000)queue[Number(e.target.dataset.q)].qty=n;renderQueue()}});$('queueList').addEventListener('click',e=>{let b=e.target.closest('[data-remove]');if(b){queue.splice(Number(b.dataset.remove),1);renderQueue()}});
+function queueAdd(sku, qty, destination = $('labelFormat').value === 'price' ? $('tagDestination').value : '') {
+  sku = products.find(p => productCodes(p).includes(String(sku).toUpperCase()))?.sku || sku;
+  if (!sku || !Number.isInteger(qty) || qty < 1) return;
+  destination = tagDestinations.some(option => option.name === destination) ? destination : '';
+  const found = queue.find(item => item.sku === sku && (item.destination || '') === destination);
+  if (found) found.qty += qty;
+  else queue.push({sku, qty, destination});
+  renderQueue();
+}
+function addLabelBySearch() {
+  const sku = $('labelSearch').value.trim().toUpperCase();
+  const qty = Number($('labelQty').value);
+  if (!products.some(p => productCodes(p).includes(sku))) return msg('Select a saved product SKU first.', true);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 1000) return msg('Enter 1–1000 copies.', true);
+  if ($('labelFormat').value === 'price' && !$('tagDestination').value) {
+    return msg('Choose a destination for the tags you are adding.', true);
+  }
+  queueAdd(sku, qty);
+  msg(qty + ' labels for ' + sku + ' added to queue.');
+}
+function clearQueue() {
+  if (confirm('Clear all queued labels?')) { queue = []; renderQueue(); }
+}
+function renderQueue() {
+  const total = queue.reduce((sum, item) => sum + item.qty, 0);
+  const priceTags = $('labelFormat').value === 'price';
+  const rows = queue.map((item, index) => {
+    const sku = escapeHTML(item.sku);
+    const destinations = priceTags ? `<td><select data-destination="${index}" aria-label="Destination for ${sku}">
+      <option value="">Choose destination</option>
+      ${tagDestinations.map(({name}) => `<option value="${escapeHTML(name)}"${name === item.destination ? ' selected' : ''}>${escapeHTML(name)}</option>`).join('')}
+    </select></td>` : '';
+    return `<tr><td>${sku}</td>${destinations}<td><input class="qty" type="number" min="1" max="1000" value="${item.qty}" data-q="${index}" aria-label="Copies for ${sku}"></td><td><button data-remove="${index}">Remove</button></td></tr>`;
+  });
+  $('queueList').innerHTML = '<h3>Queue: ' + total + ' stickers / ' + Math.ceil(total / labelsPerSheet()) + ' sheet(s)</h3>' +
+    (rows.length ? '<table><tr><th>SKU</th>' + (priceTags ? '<th>Destination</th>' : '') +
+      '<th>Copies</th><th></th></tr>' + rows.join('') + '</table>' : '<p class="note">No labels queued yet.</p>');
+}
+$('queueList').addEventListener('change', e => {
+  const field = e.target;
+  if (field.matches('[data-destination]')) {
+    queue[Number(field.dataset.destination)].destination = field.value;
+  }
+  if (field.matches('[data-q]')) {
+    const qty = Number(field.value);
+    if (validQty(qty) && qty > 0 && qty <= 1000) queue[Number(field.dataset.q)].qty = qty;
+    renderQueue();
+  }
+});
+$('queueList').addEventListener('click', e => {
+  const button = e.target.closest('[data-remove]');
+  if (button) { queue.splice(Number(button.dataset.remove), 1); renderQueue(); }
+});
 // Code 128 subset B: start=104, stop=106. Pattern table indexed by symbol value.
 const C128=['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
 function barcodePattern(value){let values=[104],sum=104;for(let i=0;i<value.length;i++){let v=value.charCodeAt(i)-32;if(v<0||v>94)throw Error('Unsupported barcode character');values.push(v);sum+=v*(i+1)}values.push(sum%103,106);let x=0,bars=[];for(let v of values){let pat=C128[v];for(let j=0;j<pat.length;j++){let w=Number(pat[j]);if(j%2===0)bars.push([x,w]);x+=w}}return {width:x,bars}}
@@ -203,46 +255,46 @@ function priceTagSticker(product, destination) {
   </div>`;
 }
 
-function preparePriceTags(skus) {
-  const destination = tagDestinations.find(option => option.name === $('tagDestination').value);
-  if (!destination) return msg('Choose a print destination for the price tags.', true);
+function preparePriceTags() {
+  const total = queue.reduce((count, item) => count + item.qty, 0);
+  if (!total) return msg('Queue some booth price tags first.', true);
+  if (total > 3000) return msg('Use batches of 3000 labels or fewer.', true);
   const productsBySku = new Map(products.map(product => [product.sku, product]));
-  const selected = new Map();
-  for (const sku of new Set(skus)) {
+  const tags = [];
+  for (const {sku, qty, destination: name} of queue) {
+    const destination = tagDestinations.find(option => option.name === name);
+    if (!destination) return msg('Choose a destination in the queue for ' + sku + '.', true);
     const product = productsBySku.get(sku);
     if (!product || product.retail == null || product.retail === '' ||
         !Number.isFinite(Number(product.retail)) || Number(product.retail) < 0) {
       return msg('Save a retail price for ' + sku + ' before printing.', true);
     }
     try {
-      selected.set(sku, {product, pattern:barcodePattern(sku)});
+      const tag = {product, destination, pattern: barcodePattern(sku)};
+      tags.push(...Array(qty).fill(tag));
     } catch {
       return msg('Cannot print a barcode for ' + sku + '.', true);
     }
   }
-  return {destination, tags:skus.map(sku => selected.get(sku))};
+  return tags;
 }
 
-function printPriceTags(skus) {
-  const batch = preparePriceTags(skus);
-  if (!batch) return;
-  const {destination,tags} = batch;
+function printPriceTags() {
+  const tags = preparePriceTags();
+  if (!tags) return;
   let html = '';
   const perSheet = labelsPerSheet();
-  for (let i = 0; i < skus.length; i += perSheet) {
+  for (let i = 0; i < tags.length; i += perSheet) {
     html += '<div class="sheetPage"><div class="sheetGrid priceTagGrid">' +
-      tags.slice(i, i + perSheet).map(({product}) => priceTagSticker(product, destination)).join('') + '</div></div>';
+      tags.slice(i, i + perSheet).map(({product, destination}) => priceTagSticker(product, destination)).join('') + '</div></div>';
   }
   $('labelSheet').innerHTML = html;
-  msg('Print preview: ' + skus.length + ' tags for ' + destination.name + '. Use 4 × 6 paper at 100%.');
+  msg('Print preview: ' + tags.length + ' tags. Use 4 × 6 paper at 100%.');
   window.print();
 }
 
 function downloadPriceTagPdf() {
-  const total = queue.reduce((count, item) => count + item.qty, 0);
-  if (!total) return msg('Queue some booth price tags first.', true);
-  if (total > 3000) return msg('Download batches of 3000 labels or fewer.', true);
-  const batch = preparePriceTags(queue.flatMap(item => Array(item.qty).fill(item.sku)));
+  const batch = preparePriceTags();
   if (!batch) return;
 
   const paper = {width:288, height:432}; // PDF points, 72 per inch.
@@ -262,8 +314,8 @@ function downloadPriceTagPdf() {
   }
 
   const streams = [];
-  for (let start = 0; start < batch.tags.length; start += 8) {
-    const tags = batch.tags.slice(start, start + 8);
+  for (let start = 0; start < batch.length; start += 8) {
+    const tags = batch.slice(start, start + 8);
     let stream = '0 G 0 g 0.35 w [2 2] 0 d\n';
     // Draw shared cut lines once so adjacent stickers have the same trim edge.
     for (let row = 0; row <= Math.ceil(tags.length / 2); row++) {
@@ -276,10 +328,10 @@ function downloadPriceTagPdf() {
       const rows = col === 2 ? Math.floor(tags.length / 2) : Math.ceil(tags.length / 2);
       stream += `${x} 410.4 m ${x} ${(410.4 - rows * 97.2).toFixed(2)} l S\n`;
     }
-    for (const [index, {product,pattern}] of tags.entries()) {
+    for (const [index, {product,pattern,destination}] of tags.entries()) {
       const x = 36 + index % 2 * 108;
       const y = 313.2 - Math.floor(index / 2) * 97.2;
-      stream += pdfText(batch.destination.vendor, x + 102, y + 84, 9, {bold:true,align:'right'});
+      stream += pdfText(destination.vendor, x + 102, y + 84, 9, {bold:true,align:'right'});
       const name = String(product.name ?? '').replace(/\s+/g, ' ').trim();
       textMeasure.font = '8px Arial';
       let lines = [];
@@ -310,7 +362,7 @@ function downloadPriceTagPdf() {
         stream += `${(barcodeX + offset * module).toFixed(3)} ${(y + 36).toFixed(2)} ${(width * module).toFixed(3)} 27 re f\n`;
       }
       stream += pdfText(product.sku, x + 54, y + 24, 8, {align:'center'});
-      stream += pdfText(batch.destination.code, x + 6, y + 7, 8, {bold:true});
+      stream += pdfText(destination.code, x + 6, y + 7, 8, {bold:true});
       stream += pdfText(money(product.retail), x + 102, y + 7, 14, {bold:true,align:'right'});
     }
     streams.push(stream);
@@ -338,13 +390,19 @@ function downloadPriceTagPdf() {
   pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
   pdf += offsets.map(offset => String(offset).padStart(10,'0') + ' 00000 n \n').join('');
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  const filename = batch.destination.name.replace(/[^A-Za-z0-9]+/g,'-');
+  const destinations = new Set(batch.map(tag => tag.destination.name));
+  const filename = destinations.size === 1 ? batch[0].destination.name.replace(/[^A-Za-z0-9]+/g,'-') : 'Mixed-Destinations';
   download(filename + '-Tags-4x6-' + stamp() + '.pdf', pdf, 'application/pdf');
-  msg('Downloaded ' + batch.tags.length + ' tags on ' + streams.length + ' true 4 × 6 sheet(s).');
+  msg('Downloaded ' + batch.length + ' tags on ' + streams.length + ' true 4 × 6 sheet(s).');
 }
 
-function printLabels(){let expanded=queue.flatMap(x=>Array.from({length:x.qty},()=>x.sku));if(!expanded.length)return msg('Queue some SKU labels first.',true);if(expanded.length>3000)return msg('Print batches of 3000 labels or fewer.',true);let fmt=$('labelFormat').value,html='';if(fmt==='price')return printPriceTags(expanded);for(let i=0;i<expanded.length;i+=30){let slice=expanded.slice(i,i+30);html+=`<div class="sheetPage"><div class="sheetGrid">`+slice.map(s=>`<div class="sticker ${fmt==='text'?'textOnly':''}">${fmt==='barcode'?barcodeSvg(s):''}<span>${escapeHTML(s)}</span></div>`).join('')+'</div></div>'}$('labelSheet').innerHTML=html;msg('Print preview prepared: '+expanded.length+' stickers. Select 4×6 paper, actual size (100%), no margins.');window.print()}
-function exportQueue(){let lines=['SKU,Quantity',...queue.map(x=>csv(x.sku)+','+x.qty)];download('C3D-label-batch-'+stamp()+'.csv','\ufeff'+lines.join('\r\n'),'text/csv')}
+function printLabels(){if($('labelFormat').value==='price')return printPriceTags();let expanded=queue.flatMap(x=>Array.from({length:x.qty},()=>x.sku));if(!expanded.length)return msg('Queue some SKU labels first.',true);if(expanded.length>3000)return msg('Print batches of 3000 labels or fewer.',true);let fmt=$('labelFormat').value,html='';for(let i=0;i<expanded.length;i+=30){let slice=expanded.slice(i,i+30);html+=`<div class="sheetPage"><div class="sheetGrid">`+slice.map(s=>`<div class="sticker ${fmt==='text'?'textOnly':''}">${fmt==='barcode'?barcodeSvg(s):''}<span>${escapeHTML(s)}</span></div>`).join('')+'</div></div>'}$('labelSheet').innerHTML=html;msg('Print preview prepared: '+expanded.length+' stickers. Select 4×6 paper, actual size (100%), no margins.');window.print()}
+function exportQueue() {
+  const priceTags = $('labelFormat').value === 'price';
+  const lines = [priceTags ? 'SKU,Quantity,Destination' : 'SKU,Quantity',
+    ...queue.map(item => csv(item.sku) + ',' + item.qty + (priceTags ? ',' + csv(item.destination || '') : ''))];
+  download('C3D-label-batch-' + stamp() + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv');
+}
 async function exportBackup(){let old=await getAll(LEGACY);download('C3D-full-backup-v1_4-'+stamp()+'.json',JSON.stringify({app:'C3D Inventory Capture',version:'1.4',exportedAt:new Date().toISOString(),items:old,products:await getAll(PRODUCTS),revision:8,rev8Audit:(await getAll(META)).filter(x=>x.key.startsWith('rev8:')),businessRecords:(await getAll(META)).filter(x=>x.key.startsWith('business:')),balances,prefixes,locations,queue,wholesaleSales:await getAll(SALES),marketplace:await getAll("marketplace"),customOrders:await getAll("customOrders"),retailSales:await getAll("retailSales"),vinted:await getAll("vinted")}), 'application/json');msg('Backup requested. Check Downloads; keep this file safe.')}async function exportCSV(){let cols=['sku','name','category','type','location','quantity','retail','cost','supplier','source','notes','updatedAt'];let rows=balances.map(b=>{let p=resolveProduct(b.productId)||{};return [p.sku,p.name,p.category,p.type,b.location,b.qty,p.retail,p.cost,p.supplier,p.source,p.notes,p.updatedAt]});download('C3D-stock-'+stamp()+'.csv','\ufeff'+[cols,...rows].map(r=>r.map(csv).join(',')).join('\r\n'),'text/csv');msg('Stock CSV requested.')}async function importBackup(){
  const f=$('importFile').files[0];if(!f)return msg('Choose a JSON file first.',true);
  msg('Checking backup before making changes: '+f.name+' ...');
