@@ -93,6 +93,7 @@
   </details>
 </section>
 
+<section id="wildWestPanel"><h2>Wild West — Combined Sales</h2><p class="note">All three booths and older sales without a booth letter.</p><label for="wwMonth">Reporting month (period ends on the 25th)</label><input type="month" id="wwMonth" onchange="renderWildWestReport()"><div class="actions" style="margin:12px 0"><button type="button" onclick="renderWildWestReport()">Refresh combined report</button><button type="button" onclick="printBusiness('wwOutput')">Print combined report</button><button type="button" onclick="exportWildWestCSV()">Export combined CSV</button></div><div id="wwOutput" aria-live="polite"></div></section>
 <section id="retailSalesPanel"><h2>Retail / event sales by location</h2><p class="note">Use the date the item sold, even when entering a report later. Scan or type a SKU to deduct stock, or enter a description for an untagged sale. Shop commission is 10%, or 11% at Chicken Coop. Enter each sale once.</p><div class="grid"><div><label>Sale date</label><input type="date" id="rsDate"><label>Location / event</label><select id="rsLocation"></select><label for="rsSku">Product SKU</label><input id="rsSku" placeholder="Scan or type SKU" autocomplete="off"><div id="rsProductMatch" class="note" aria-live="polite"></div><label for="rsDescription">Product description</label><input id="rsDescription" placeholder="Search products or enter an untagged item" autocomplete="off"><div id="rsProductSuggestions" class="actions" aria-label="Matching products"></div><label class="inline"><input type="checkbox" id="rsReportOnly"> Record sale without deducting stock</label><label>Quantity</label><input id="rsQty" type="number" min="1" step="1" value="1"></div><div><label>Unit selling price ($)</label><input id="rsPrice" type="number" min="0" step="0.01"><label>Payment method</label><select id="rsPayment"><option>Unknown</option><option>Cash</option><option>Venmo</option><option>Cash App</option><option>Credit Card</option><option>Other</option></select><label>Event / transaction note</label><input id="rsNote" placeholder="Optional"><label>Event name (optional)</label><input id="rsEvent"><label>Event fee ($, reporting only)</label><input id="rsFee" type="number" min="0" step="0.01" value="0"></div></div><div class="actions"><button onclick="saveRetailSale()" id="rsSave">Record sale</button><button onclick="renderRetailSales()">Refresh sales report</button><button onclick="printRetailSales()">Print sales report</button><button onclick="exportRetailSalesCSV()">Export sales CSV</button></div><div class="grid">
 <div><label for="rsPeriod">Sales period</label><select id="rsPeriod"><option value="all">All dates</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="range">Custom dates</option></select></div>
 <div><label for="rsFilterLocation">Sales location</label><select id="rsFilterLocation"></select></div>
@@ -567,11 +568,81 @@ async function exportRev4CSV(){let m=await getAll('marketplace'),c=await getAll(
 
 
 let retailSaleBusy=false;
+function isWildWest(location){
+ return /^Wild West(?: [ABC])?$/.test(String(location||'').trim());
+}
+function wildWestPeriod(month){
+ const [year,number]=month.split('-').map(Number);
+ const previous=new Date(Date.UTC(year,number-2,26)).toISOString().slice(0,10);
+ return {start:previous,end:month+'-25'};
+}
+function wildWestTotals(rows){
+ return rows.reduce((total,row)=>{
+  total.gross+=Math.round(retailGross(row)*100);
+  total.units+=Number(row.qty||0);
+  total.unknownUnits ||= row.qty==null;
+  return total;
+ },{gross:0,units:0,unknownUnits:false});
+}
+function wildWestReportData(sales,month,today){
+ const period=wildWestPeriod(month),year=month.slice(0,4);
+ const yearEnd=year===today.slice(0,4)?today:year+'-12-31';
+ const within=(row,start,end)=>(row.periodStart||row.date)>=start&&row.date<=end;
+ const west=sales.filter(row=>isWildWest(row.location));
+ const selected=west.filter(row=>within(row,period.start,period.end));
+ const ytd=west.filter(row=>within(row,year+'-01-01',yearEnd));
+ const months=Array.from({length:12},(_,index)=>{
+  const key=year+'-'+String(index+1).padStart(2,'0'),bounds=wildWestPeriod(key);
+  return {month:key,...bounds,rows:west.filter(row=>within(row,bounds.start,bounds.end))};
+ });
+ return {period,selected,ytd,yearEnd,months,west};
+}
+async function renderWildWestReport(){
+ if(!$('wwMonth'))return;
+ const today=new Date().toLocaleDateString('en-CA');
+ $('wwMonth').value ||= today.slice(0,7);
+ const month=$('wwMonth').value;
+ if(!/^\d{4}-\d{2}$/.test(month))return;
+ const [sales,records]=await Promise.all([getAll('retailSales'),getAll(META)]);
+ const data=wildWestReportData(sales,month,today),selected=wildWestTotals(data.selected),ytd=wildWestTotals(data.ytd);
+ const units=total=>total.units+' known units'+(total.unknownUnits?' (some quantities unavailable)':'');
+ const amount=total=>money(total.gross/100);
+ const statements=records.filter(row=>row.key?.startsWith('business:report:')&&isWildWest(row.location)&&row.start===data.period.start&&row.end===data.period.end);
+ const comparison=statements.length?'<h3>Saved statements for this period</h3><p class="note">Statement amounts are compared with entered sales; they are not added again.</p><table><tr><th>Location</th><th>Statement sales</th><th>Entered sales</th><th>Difference</th></tr>'+statements.map(report=>{
+  const entered=wildWestTotals(data.selected.filter(sale=>reportCoversSale(report,sale))).gross;
+  return '<tr><td>'+escapeHTML(report.location)+'</td><td>'+businessMoney(report.gross)+'</td><td>'+businessMoney(entered)+'</td><td>'+businessMoney(report.gross==null?null:report.gross-entered)+'</td></tr>';
+ }).join('')+'</table>':'';
+ const uncontained=data.west.filter(row=>row.date>=data.period.start&&(row.periodStart||row.date)<=data.period.end&&!data.selected.includes(row));
+ $('wwOutput').innerHTML='<h3>Wild West — Combined A, B, C + unassigned</h3><p><b>'+escapeHTML(data.period.start+' through '+data.period.end)+': '+amount(selected)+'</b><br>'+units(selected)+'</p><p><b>Calendar year to date, '+escapeHTML(month.slice(0,4)+'-01-01 through '+data.yearEnd)+': '+amount(ytd)+'</b><br>'+units(ytd)+'</p><p class="note">Totals use sales entered on this device. Earlier sales without a booth letter are included. Photos, statements and checks supporting an entered sale must not be entered as additional sales. Missing records do not mean zero sales. Payout is separate from sales.</p>'+
+ (uncontained.length?'<p class="status warn">Some summary records cross the selected period boundary and are excluded. Review their dates before treating this period as complete.</p>':'')+
+ '<h3>Booth detail for the selected period</h3><table><tr><th>Booth</th><th>Recorded sales</th></tr>'+['Wild West A','Wild West B','Wild West C','Unassigned booth'].map(label=>{
+ const rows=data.selected.filter(row=>label==='Unassigned booth'?String(row.location).trim()==='Wild West':String(row.location).trim()===label);
+ return '<tr><td>'+escapeHTML(label)+'</td><td>'+(rows.length?amount(wildWestTotals(rows)):'No sales recorded')+'</td></tr>';
+ }).join('')+'</table>'+comparison+
+ '<h3>Monthly reporting periods — ending on the 25th</h3><p class="note">Each row runs from the 26th of the previous month through the 25th. These periods differ from calendar year-to-date dates.</p><table><tr><th>Period</th><th>Recorded sales</th><th>Known units</th></tr>'+data.months.map(item=>{
+ const total=wildWestTotals(item.rows);
+ return '<tr><td>'+escapeHTML(item.start+' through '+item.end)+'</td><td>'+(item.rows.length?amount(total):'No sales recorded')+'</td><td>'+(item.rows.length?units(total):'—')+'</td></tr>';
+ }).join('')+'</table>';
+}
+async function exportWildWestCSV(){
+ const today=new Date().toLocaleDateString('en-CA'),month=$('wwMonth').value;
+ if(!month)return;
+ const data=wildWestReportData(await getAll('retailSales'),month,today);
+ const rows=[['Period start','Period end','Recorded gross sales','Known units','Quantity details']];
+ for(const item of data.months){
+  const total=wildWestTotals(item.rows);
+  rows.push([item.start,item.end,item.rows.length?(total.gross/100).toFixed(2):'',item.rows.length?total.units:'',!item.rows.length?'No sales recorded':total.unknownUnits?'Some quantities unavailable':'Recorded quantities']);
+ }
+ const total=wildWestTotals(data.ytd);
+ rows.push([month.slice(0,4)+'-01-01',data.yearEnd,(total.gross/100).toFixed(2),total.units,'Calendar year to date; recorded sales only']);
+ download('C3D-Wild-West-Combined-'+month+'.csv','\ufeff'+rows.map(row=>row.map(csv).join(',')).join('\r\n'),'text/csv');
+}
 function initRetailSales(){
  let el=$('rsLocation');if(!el)return;let prior=el.value;fillSelect(el,locations);if(locations.includes(prior))el.value=prior;
  const filter=$('rsFilterLocation'), priorFilter=filter.value;
- fillSelect(filter,locations,'All locations');
- if(locations.includes(priorFilter))filter.value=priorFilter;
+ fillSelect(filter,['Wild West',...locations.filter(name=>name!=='Wild West')],'All locations');
+ filter.querySelector('option[value="Wild West"]').textContent='Wild West — Combined A, B, C + unassigned';
+ if([...filter.options].some(option=>option.value===priorFilter))filter.value=priorFilter;
  if(!$('rsDate').value)$('rsDate').value=new Date().toLocaleDateString('en-CA');
 }
 let suggestedSalePrice = '';
@@ -768,6 +839,7 @@ function retailSettlementTable(rows){
 }
 
 async function renderRetailSales(){
+ await renderWildWestReport();
  let el=$('rsOutput');if(!el)return;const selection=salesReportSelection();let rows=await retailReportRows();rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  let sums=new Map();for(let x of rows){let key=x.location||'Unknown',v=sums.get(key)||{qty:0,gross:0,cost:0,fees:0,commission:0,settlementCosts:0,unknownCost:false};v.settlementCosts+=retailSettlementCosts(x);v.unknownCost ||= x.unitCost==null;v.qty+=Number(x.qty||0);v.gross+=retailGross(x);v.cost+=x.qty*x.unitCost;v.fees+=Number(x.eventFee||0);v.commission+=Number(x.commission||0);sums.set(key,v)}
  let total=[...sums.values()].reduce((a,v)=>({qty:a.qty+v.qty,gross:a.gross+v.gross,cost:a.cost+v.cost,fees:a.fees+v.fees,commission:a.commission+v.commission}),{qty:0,gross:0,cost:0,fees:0,commission:0});
@@ -818,7 +890,7 @@ const baseRetail4=renderRetailSales;renderRetailSales=async function(){await bas
 async function renderDaily(){const orders=await getAll('customOrders'),vin=await getAll('vinted');$('dailyDashboard').innerHTML='<p>Open custom orders: '+orders.filter(r=>!r.paidDate||!r.deliveryDate).length+'</p><p>Accepted offers awaiting payment: '+vin.filter(r=>r.offerOutcome==='Accepted'&&!r.paidDate&&r.status!=='Cancelled').length+'</p><p>Paid orders awaiting shipment: '+vin.filter(r=>r.paidDate&&!r.shippedDate&&r.status!=='Cancelled').length+'</p><p>Review production, restocking, supplies and upcoming events.</p>'}
 
 function renderLocationList(){$('locationList').textContent=locations.join(' · ')}
-function refreshLocationMenus(){for(const id of ['location','toLocation','whSource','reportLocation','filterLocation','rsLocation','rsFilterLocation']){const el=$(id),old=el.value;fillSelect(el,locations,['reportLocation','filterLocation','rsFilterLocation'].includes(id)?'All locations':undefined);if([...el.options].some(o=>o.value===old))el.value=old}renderLocationList()}
+function refreshLocationMenus(){for(const id of ['location','toLocation','whSource','reportLocation','filterLocation','rsLocation','rsFilterLocation']){const el=$(id),old=el.value;fillSelect(el,locations,['reportLocation','filterLocation','rsFilterLocation'].includes(id)?'All locations':undefined);if([...el.options].some(o=>o.value===old))el.value=old}renderLocationList();initRetailSales()}
 async function addLocation(){const raw=prompt('New business location name:');if(raw===null)return;const name=raw.trim();if(!name||name.length>80||name.includes('|')||locations.some(l=>l.toLowerCase()===name.toLowerCase()))return msg('Enter a unique location name, without |, up to 80 characters.',true);try{await atomicWrite([[META,{key:'locations',value:[...locations,name]}]]);locations.push(name);refreshLocationMenus();msg('Location added: '+name)}catch(e){msg(e.message,true)}}
 // Keep numeric inputs and validation intact; show dollar prefix and two decimals.
 for(const el of document.querySelectorAll('input[type=number][step=".01"],input[type=number][step="0.01"]')){const wrap=document.createElement('div');wrap.style.cssText='position:relative';el.before(wrap);wrap.append(el);const dollar=document.createElement('span');dollar.textContent='$';dollar.style.cssText='position:absolute;left:10px;top:10px;pointer-events:none';wrap.prepend(dollar);el.style.paddingLeft='24px';el.addEventListener('blur',()=>{if(el.value!==''&&Number.isFinite(Number(el.value)))el.value=Number(el.value).toFixed(2)})}
@@ -1130,6 +1202,7 @@ $('businessPanel').addEventListener('click',async event=>{
   $('business'+kind+'Form').scrollIntoView({block:'start'});
 });
 
+
 </script><!-- REV8 END --><script>
 // Photo-only work list. Products and navigation state share a transaction; stock is never written.
 const PHOTO_WORK_KEY='missingPhotoWork:v1';
@@ -1153,4 +1226,5 @@ document.body.insertAdjacentHTML('beforeend',`<dialog id="photoWorkDialog" aria-
 $('photoWorkCameraInput').addEventListener('change',receivePhotoWork);$('photoWorkFileInput').addEventListener('change',receivePhotoWork);$('photoWorkDialog').addEventListener('cancel',event=>{event.preventDefault();closePhotoWork()});
 
 </script></body></html>
+
 
