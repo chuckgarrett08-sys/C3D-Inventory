@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const script=fs.readFileSync('website-publish.js','utf8');
+const elements=new Map(),element=()=>({after(){},innerHTML:'',textContent:'',disabled:false});
+const sandbox={document:{createElement:element},$:(id)=>{if(!elements.has(id))elements.set(id,element());return elements.get(id)},window:{addEventListener(){},open(){throw Error('Unexpected automatic publishing')}},setInterval:()=>1,clearInterval(){},recordPhotos:p=>[...(p.photos||[]),p.photo].filter(Boolean),db:null};
+vm.createContext(sandbox);vm.runInContext(script,sandbox);
+const photo='data:image/jpeg;base64,/9j/';
+const rows=[{id:'1',sku:'3DP-210',name:'Dragon',category:'3DP',retail:12,photos:[photo],cost:5,supplier:'PRIVATE',notes:'PRIVATE'},{id:'2',sku:'3DP-211',name:'New item',retail:8,showInCatalog:false},{id:'3',sku:'TEST-001',name:'test',retail:1},{id:'4',sku:'3DP-212',name:'Merged',retail:2,mergedInto:'1'}];
+const stock=[{productId:'1',qty:2,location:'Wild West B'},{productId:'1',qty:3,location:'Home / Available'}];
+const result=sandbox.websiteProducts(rows,stock);assert.equal(result.length,1);assert.equal(result[0].sku,'3DP-210');assert.equal(JSON.stringify(result).includes('PRIVATE'),false);assert.equal('cost'in result[0],false);assert.deepEqual(JSON.parse(JSON.stringify(result[0].locations)),['Wild West B']);
+assert.equal(sandbox.websiteProducts([{id:'1',sku:'3DP-210',name:'Dragon',retail:null}],[])[0].price,null);
+assert.throws(()=>sandbox.websiteProducts([{id:'1',sku:'3DP-210',name:'Dragon',retail:-1}],[]),/invalid retail price/);
+assert.equal(sandbox.websiteProducts([{id:'5',sku:'3DP-213',name:'No photo',retail:4}],[])[0].images.length,0);
+assert.equal(rows[0].photos.length,1);assert.equal(stock[0].qty,2);
+assert.equal((fs.readFileSync('index.html','utf8').match(/<!-- WEBSITE PUBLISH START -->/g)||[]).length,1);
+console.log('PASS: no publishing on startup, selected products only, private fields excluded, saved retail required, missing photos allowed, public locations, original records unchanged, single inline publisher.');
