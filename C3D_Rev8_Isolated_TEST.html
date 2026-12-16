@@ -1251,9 +1251,11 @@ function websiteCategory(p){
 function websiteProducts(rows,stock){
  const stores=new Set(['Wild West A','Wild West B','Wild West C','The Locals','Chicken Coop','Pickin Chicken','Rustic Rooster']);
  return rows.filter(p=>!p.mergedInto&&p.showInCatalog!==false&&p.sku&&!p.sku.startsWith('TEST-')).map(p=>{
-  if(typeof p.name!=='string'||!p.name.trim()||p.retail===null||p.retail===undefined||p.retail===''||!Number.isFinite(Number(p.retail))||Number(p.retail)<0)throw Error((p.sku||'An item')+' needs a valid retail price before publishing. Save a price or uncheck Show in catalog.');
+  if(typeof p.name!=='string'||!p.name.trim())throw Error((p.sku||'An item')+' needs a product name before publishing.');
+  const price=p.retail===null||p.retail===undefined||p.retail===''?null:Number(p.retail);
+  if(price!==null&&(!Number.isFinite(price)||price<0))throw Error(p.sku+' has an invalid retail price. Correct it before publishing.');
   const photos=recordPhotos(p),cover=p.photo&&photos.includes(p.photo)?p.photo:photos[p.thumbnailIndex||0];
-  return {id:p.id,sku:p.sku,name:p.name,category:websiteCategory(p),price:Number(p.retail),images:cover?[cover,...photos.filter(x=>x!==cover)]:photos,locations:[...new Set(stock.filter(b=>b.productId===p.id&&b.qty>0&&stores.has(b.location)).map(b=>b.location))],publicDescription:typeof p.publicDescription==='string'?p.publicDescription:'',keywords:Array.isArray(p.publicKeywords)?p.publicKeywords:[],collections:[]};
+  return {id:p.id,sku:p.sku,name:p.name,category:websiteCategory(p),price,images:cover?[cover,...photos.filter(x=>x!==cover)]:photos,locations:[...new Set(stock.filter(b=>b.productId===p.id&&b.qty>0&&stores.has(b.location)).map(b=>b.location))],publicDescription:typeof p.publicDescription==='string'?p.publicDescription:'',keywords:Array.isArray(p.publicKeywords)?p.publicKeywords:[],collections:[]};
  });
 }
 function readWebsiteInventory(){
