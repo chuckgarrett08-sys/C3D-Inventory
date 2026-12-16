@@ -39,41 +39,77 @@ function readWebsiteInventory(){
   tx.oncomplete=()=>resolve({rows,stock});tx.onerror=tx.onabort=()=>reject(tx.error||Error('Could not read the saved inventory.'));
  });
 }
-function endWebsiteSession(){if(websiteSession?.poll)clearInterval(websiteSession.poll);websiteSession=null;$('updateWebsite').disabled=false;}
+const WEBSITE_PENDING_KEY='catalog:pendingPublish';
+async function websiteAPI(path,active,options={}){
+ const r=await fetch(WEBSITE_ORIGIN+path,{...options,cache:'no-store',headers:{...options.headers,Authorization:'Bearer '+active.session}});
+ let value;try{value=await r.json()}catch{throw Error('The publishing service could not be reached. Check your internet connection.');}
+ if(!r.ok){const error=Error(value.error||'Website update failed.');error.status=r.status;throw error;}return value;
+}
+async function websiteDigest(products){const bytes=new TextEncoder().encode(JSON.stringify(products));return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');}
+function endWebsiteSession(){if(websiteSession?.poll)clearInterval(websiteSession.poll);websiteSession=null;$('updateWebsite').disabled=false;$('cancelWebsiteUpdate').hidden=true;$('cancelWebsiteUpdate').disabled=false;put(META,{key:WEBSITE_PENDING_KEY,value:null}).catch(()=>{});}
+async function websiteSuccess(result){
+ const value={snapshotAt:result.snapshotAt,count:result.count};
+ $('websiteStatus').textContent='Website updated successfully: '+websiteTime(value.snapshotAt)+' · '+value.count+' products.';
+ try{await put(META,{key:WEBSITE_META_KEY,value})}catch(error){$('websiteStatus').textContent+=' The website is saved, but this device could not remember the time.';}
+ endWebsiteSession();
+}
+async function uploadWebsite(active,state){
+ if(active.uploading)return;active.uploading=true;$('cancelWebsiteUpdate').disabled=true;clearInterval(active.poll);
+ try{
+  const products=[],images=new Map(),total=active.products.reduce((n,p)=>n+p.images.length,0);let done=0;
+  if(active.products.length<state.count*0.75&&!confirm('This update contains '+active.products.length+' products; the website has '+state.count+'. Publish this smaller catalog? Cancel to check Show in catalog and your tablet inventory.')){endWebsiteSession();$('websiteStatus').textContent='Website update cancelled. The public catalog is unchanged.';return;}
+  for(const product of active.products){const uploaded=[];
+   for(const src of product.images){
+    if(!/^data:image\/(jpeg|png|webp);base64,/.test(src))throw Error(product.sku+' has an unsupported photograph. Replace that photo before publishing.');
+    if(!images.has(src)){const comma=src.indexOf(','),type=src.slice(5,src.indexOf(';')),raw=atob(src.slice(comma+1)),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const result=await websiteAPI('/api/publish/image',active,{method:'POST',headers:{'Content-Type':type},body:bytes});images.set(src,result.path);}
+    uploaded.push(images.get(src));done++;$('websiteStatus').textContent='Uploading photos: '+done+' of '+total+'. Keep Command Center open.';
+   }
+   products.push({...product,images:uploaded});
+  }
+  $('websiteStatus').textContent='Publishing the complete catalog…';
+  const result=await websiteAPI('/api/publish/catalog',active,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({products,expectedRevision:state.expectedRevision,publicationId:active.publicationId})});
+  await websiteSuccess(result);
+ }catch(error){$('websiteStatus').textContent='Website update not confirmed: '+error.message+' Your inventory is safe. Check the website time, then retry if needed.';endWebsiteSession();}
+}
+async function checkWebsiteAuthorization(){
+ const active=websiteSession;if(!active||active.checking||active.uploading)return;
+ if(Date.now()>active.expiresAt){$('websiteStatus').textContent='The update request expired. Press Update Website to start again.';endWebsiteSession();return;}
+ active.checking=true;
+ try{
+  const state=await websiteAPI('/api/publish/status',active);
+  if(websiteSession!==active)return;
+  if(state.state==='complete'){await websiteSuccess({snapshotAt:state.snapshotAt,count:state.publishedCount});return;}
+  if(state.authorized)await uploadWebsite(active,state);
+ }catch(error){if(error.status!==401)$('websiteStatus').textContent='Waiting for a connection: '+error.message+' Keep Command Center open to retry.';}
+ finally{active.checking=false;}
+}
+function startWebsitePolling(active){websiteSession=active;$('updateWebsite').disabled=true;$('cancelWebsiteUpdate').hidden=false;active.poll=setInterval(checkWebsiteAuthorization,2000);checkWebsiteAuthorization();}
 async function updateWebsite(){
  if(websiteSession)return;
  if(!db||storageMode!=='indexeddb')return msg('Permanent inventory storage must be available before publishing.',true);
  if(DB==='C3DInventoryRev8IsolatedTest20261201')return msg('The isolated test page cannot publish to your real website. Open your usual Command Center shortcut.',true);
  if(!navigator.onLine){$('websiteStatus').textContent='Connect to the internet, then press Update Website. Nothing has been published.';return;}
- const session=uuid(),publicationId=uuid();
- // Open during the tap so tablet browsers can allow the publishing window.
- const popup=window.open(WEBSITE_ORIGIN+'/publish?session='+encodeURIComponent(session),'c3dWebsitePublisher');
+ const session=(uuid()+uuid()).replace(/-/g,''),publicationId=uuid();
+ const popup=window.open(WEBSITE_ORIGIN+'/publish?session='+session+'&publicationId='+publicationId,'c3dWebsitePublisher');
  if(!popup){$('websiteStatus').textContent='Allow pop-ups for Command Center, then press Update Website again.';return;}
- websiteSession={session,popup,snapshot:null,sent:false,poll:null};$('updateWebsite').disabled=true;
- $('websiteStatus').textContent='Preparing saved inventory. Sign in on the publishing page if asked; keep Command Center open.';
+ $('updateWebsite').disabled=true;
+ $('websiteStatus').textContent='On the publishing page, tap Authorize Website Update. Then return here using your C3D shortcut and keep Command Center open.';
  try{
-  const {rows,stock}=await readWebsiteInventory();
-  const products=websiteProducts(rows,stock);
+  const {rows,stock}=await readWebsiteInventory(),products=websiteProducts(rows,stock);
   if(!products.length)throw Error('No saved products are selected for the catalog.');
-  if(!websiteSession||websiteSession.session!==session)return;
-  websiteSession.snapshot={products,publicationId};
-  websiteSession.poll=setInterval(()=>{if(websiteSession?.session===session&&popup.closed){$('websiteStatus').textContent='Publishing window closed. Check the website update time if you closed it during publishing, then press Update Website again if needed.';endWebsiteSession();}},1500);
- }catch(error){popup.close();endWebsiteSession();$('websiteStatus').textContent='Website not updated: '+error.message;}
+  const pending={session,publicationId,expiresAt:Date.now()+30*60*1000,digest:await websiteDigest(products)};
+  await put(META,{key:WEBSITE_PENDING_KEY,value:pending});startWebsitePolling({...pending,products});
+ }catch(error){$('updateWebsite').disabled=false;$('websiteStatus').textContent='Website not updated: '+error.message;}
 }
-window.addEventListener('message',async event=>{
- const active=websiteSession;
- if(!active||event.origin!==WEBSITE_ORIGIN||event.source!==active.popup||event.data?.session!==active.session)return;
- const message=event.data;
- if(message.type==='c3d-publisher-ready'&&active.snapshot&&!active.sent){active.popup.postMessage({type:'c3d-publisher-data',session:active.session,snapshot:active.snapshot},WEBSITE_ORIGIN);active.sent=true;}
- if(message.type==='c3d-publisher-progress')$('websiteStatus').textContent=message.message;
- if(message.type==='c3d-publisher-error'){$('websiteStatus').textContent='Website update not confirmed: '+message.message+' You can retry. Inventory and backup are unchanged.';endWebsiteSession();}
- if(message.type==='c3d-publisher-success'&&message.publicationId===active.snapshot?.publicationId){
-  const value={snapshotAt:message.snapshotAt,count:message.count};
-  $('websiteStatus').textContent='Website updated successfully: '+websiteTime(value.snapshotAt)+' · '+value.count+' products.';
-  try{await put(META,{key:WEBSITE_META_KEY,value})}catch(error){$('websiteStatus').textContent+=' Website saved, but this device could not remember the update time.';}
-  endWebsiteSession();
- }
-});
+const cancelWebsite=document.createElement('button');cancelWebsite.id='cancelWebsiteUpdate';cancelWebsite.type='button';cancelWebsite.hidden=true;cancelWebsite.textContent='Cancel website update';cancelWebsite.onclick=()=>{if(websiteSession?.uploading)return;endWebsiteSession();$('websiteStatus').textContent='Website update cancelled. Public catalog unchanged.';};$('updateWebsite').after(cancelWebsite);
 $('updateWebsite').onclick=updateWebsite;
-// Display local publication receipt after the existing startup opens IndexedDB.
-const websiteStartup=setInterval(()=>{if(db&&storageMode==='indexeddb'){clearInterval(websiteStartup);showWebsiteStatus().catch(()=>{});}},500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkWebsiteAuthorization();});
+async function restoreWebsiteSession(){
+ await showWebsiteStatus();
+ const pending=(await get(META,WEBSITE_PENDING_KEY))?.value;
+ if(!pending||pending.expiresAt<Date.now()||DB==='C3DInventoryRev8IsolatedTest20261201')return;
+ const {rows,stock}=await readWebsiteInventory(),products=websiteProducts(rows,stock);
+ if(await websiteDigest(products)!==pending.digest){await put(META,{key:WEBSITE_PENDING_KEY,value:null});$('websiteStatus').textContent='Saved inventory changed while the update was waiting. Press Update Website again to publish the current inventory.';return;}
+ $('websiteStatus').textContent='Resuming your requested website update. Keep Command Center open. If not yet authorized, use the publishing page to authorize it first.';startWebsitePolling({...pending,products});
+}
+const websiteStartup=setInterval(()=>{if(db&&storageMode==='indexeddb'){clearInterval(websiteStartup);restoreWebsiteSession().catch(error=>{$('websiteStatus').textContent='Could not resume website update: '+error.message;});}},500);

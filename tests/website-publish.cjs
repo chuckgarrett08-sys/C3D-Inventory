@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const script=fs.readFileSync('website-publish.js','utf8');
 const elements=new Map(),element=()=>({after(){},innerHTML:'',textContent:'',disabled:false});
-const sandbox={document:{createElement:element},$:(id)=>{if(!elements.has(id))elements.set(id,element());return elements.get(id)},window:{addEventListener(){},open(){throw Error('Unexpected automatic publishing')}},setInterval:()=>1,clearInterval(){},recordPhotos:p=>[...(p.photos||[]),p.photo].filter(Boolean),db:null};
+const sandbox={document:{createElement:element,addEventListener(){}},$:(id)=>{if(!elements.has(id))elements.set(id,element());return elements.get(id)},window:{addEventListener(){},open(){throw Error('Unexpected automatic publishing')}},setInterval:()=>1,clearInterval(){},recordPhotos:p=>[...(p.photos||[]),p.photo].filter(Boolean),db:null};
 vm.createContext(sandbox);vm.runInContext(script,sandbox);
 const photo='data:image/jpeg;base64,/9j/';
 const rows=[{id:'1',sku:'3DP-210',name:'Dragon',category:'3DP',retail:12,photos:[photo],cost:5,supplier:'PRIVATE',notes:'PRIVATE'},{id:'2',sku:'3DP-211',name:'New item',retail:8,showInCatalog:false},{id:'3',sku:'TEST-001',name:'test',retail:1},{id:'4',sku:'3DP-212',name:'Merged',retail:2,mergedInto:'1'}];
@@ -12,4 +12,13 @@ assert.throws(()=>sandbox.websiteProducts([{id:'1',sku:'3DP-210',name:'Dragon',r
 assert.equal(sandbox.websiteProducts([{id:'5',sku:'3DP-213',name:'No photo',retail:4}],[])[0].images.length,0);
 assert.equal(rows[0].photos.length,1);assert.equal(stock[0].qty,2);
 assert.equal((fs.readFileSync('index.html','utf8').match(/<!-- WEBSITE PUBLISH START -->/g)||[]).length,1);
-console.log('PASS: no publishing on startup, selected products only, private fields excluded, saved retail required, missing photos allowed, public locations, original records unchanged, single inline publisher.');
+console.log('PASS: no publishing on startup, selected products only, private fields excluded, optional retail and invalid price validation, missing photos allowed, public locations, original records unchanged, single inline publisher.');
+(async()=>{
+ const calls=[],stored=new Map();
+ sandbox.fetch=async(url,options)=>{calls.push({url,options});let value;if(url.endsWith('/status'))value={authorized:true,state:'active',expectedRevision:'v1',count:1};else if(url.endsWith('/image'))value={path:'/catalog-images/'+'a'.repeat(64)};else{const body=JSON.parse(options.body);assert.equal(body.products[0].sku,'3DP-210');assert.equal(body.expectedRevision,'v1');assert(!JSON.stringify(body).includes('PRIVATE'));value={snapshotAt:'2026-12-16T06:30:00Z',count:1};}return {ok:true,json:async()=>value};};
+ sandbox.atob=atob;sandbox.Uint8Array=Uint8Array;sandbox.TextEncoder=TextEncoder;sandbox.crypto=crypto;sandbox.META='meta';sandbox.put=async(store,entry)=>stored.set(entry.key,entry.value);sandbox.confirm=()=>true;
+ sandbox.startWebsitePolling({session:'b'.repeat(64),publicationId:crypto.randomUUID(),expiresAt:Date.now()+100000,products:result});
+ await new Promise(setImmediate);
+ assert.deepEqual(calls.map(x=>x.url.split('/').pop()),['status','image','catalog']);assert.match(elements.get('websiteStatus').textContent,/Website updated successfully/);assert.equal(stored.get('catalog:lastPublished').count,1);assert.equal(stored.get('catalog:pendingPublish'),null);
+ console.log('PASS: full Command Center upload and receipt without a popup handle, opener, postMessage, or browser window connection.');
+})().catch(error=>{console.error(error);process.exitCode=1});
