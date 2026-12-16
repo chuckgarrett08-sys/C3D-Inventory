@@ -10,12 +10,15 @@ const result=sandbox.websiteProducts(rows,stock);assert.equal(result.length,1);a
 assert.equal(sandbox.websiteProducts([{id:'1',sku:'3DP-210',name:'Dragon',retail:null}],[])[0].price,null);
 assert.throws(()=>sandbox.websiteProducts([{id:'1',sku:'3DP-210',name:'Dragon',retail:-1}],[]),/invalid retail price/);
 assert.equal(sandbox.websiteProducts([{id:'5',sku:'3DP-213',name:'No photo',retail:4}],[])[0].images.length,0);
+const counted=sandbox.websiteProducts(rows,[{productId:'1',location:'Wild West B',qty:3},{productId:'1',location:'Wild West C',qty:1},{productId:'1',location:'The Locals',qty:0},{productId:'1',location:'Home / Available',qty:20}]);
+assert.deepEqual(JSON.parse(JSON.stringify(counted[0].stockByLocation)),[{location:'Wild West B',quantity:3},{location:'Wild West C',quantity:1}]);
+assert.throws(()=>sandbox.websiteProducts(rows,[{productId:'1',location:'Wild West C',qty:-1}]),/invalid stock count/);
 assert.equal(rows[0].photos.length,1);assert.equal(stock[0].qty,2);
 assert.equal((fs.readFileSync('index.html','utf8').match(/<!-- WEBSITE PUBLISH START -->/g)||[]).length,1);
 console.log('PASS: no publishing on startup, selected products only, private fields excluded, optional retail and invalid price validation, missing photos allowed, public locations, original records unchanged, single inline publisher.');
 (async()=>{
  const calls=[],stored=new Map();
- sandbox.fetch=async(url,options)=>{calls.push({url,options});let value;if(url.endsWith('/status'))value={authorized:true,state:'active',expectedRevision:'v1',count:1};else if(url.endsWith('/image'))value={path:'/catalog-images/'+'a'.repeat(64)};else{const body=JSON.parse(options.body);assert.equal(body.products[0].sku,'3DP-210');assert.equal(body.expectedRevision,'v1');assert(!JSON.stringify(body).includes('PRIVATE'));value={snapshotAt:'2026-12-16T06:30:00Z',count:1};}return {ok:true,json:async()=>value};};
+ sandbox.fetch=async(url,options)=>{calls.push({url,options});let value;if(url.endsWith('/status'))value={authorized:true,state:'active',expectedRevision:'v1',count:1};else if(url.endsWith('/image'))value={path:'/catalog-images/'+'a'.repeat(64)};else{const body=JSON.parse(options.body);assert.equal(body.products[0].sku,'3DP-210');assert.deepEqual(body.products[0].stockByLocation,[{location:'Wild West B',quantity:2}]);assert.equal(body.expectedRevision,'v1');assert(!JSON.stringify(body).includes('PRIVATE'));value={snapshotAt:'2026-12-16T06:30:00Z',count:1};}return {ok:true,json:async()=>value};};
  sandbox.atob=atob;sandbox.Uint8Array=Uint8Array;sandbox.TextEncoder=TextEncoder;sandbox.crypto=crypto;sandbox.META='meta';sandbox.put=async(store,entry)=>stored.set(entry.key,entry.value);sandbox.confirm=()=>true;
  sandbox.startWebsitePolling({session:'b'.repeat(64),publicationId:crypto.randomUUID(),expiresAt:Date.now()+100000,products:result});
  await new Promise(setImmediate);

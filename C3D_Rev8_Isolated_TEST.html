@@ -1255,7 +1255,8 @@ function websiteProducts(rows,stock){
   const price=p.retail===null||p.retail===undefined||p.retail===''?null:Number(p.retail);
   if(price!==null&&(!Number.isFinite(price)||price<0))throw Error(p.sku+' has an invalid retail price. Correct it before publishing.');
   const photos=recordPhotos(p),cover=p.photo&&photos.includes(p.photo)?p.photo:photos[p.thumbnailIndex||0];
-  return {id:p.id,sku:p.sku,name:p.name,category:websiteCategory(p),price,images:cover?[cover,...photos.filter(x=>x!==cover)]:photos,locations:[...new Set(stock.filter(b=>b.productId===p.id&&b.qty>0&&stores.has(b.location)).map(b=>b.location))],publicDescription:typeof p.publicDescription==='string'?p.publicDescription:'',keywords:Array.isArray(p.publicKeywords)?p.publicKeywords:[],collections:[]};
+  const stockByLocation=stock.filter(b=>b.productId===p.id&&stores.has(b.location)).map(b=>{if(!Number.isSafeInteger(b.qty)||b.qty<0)throw Error(p.sku+' has an invalid stock count at '+b.location+'. Correct it before publishing.');return {location:b.location,quantity:b.qty};}).filter(b=>b.quantity>0);
+  return {id:p.id,sku:p.sku,name:p.name,category:websiteCategory(p),price,images:cover?[cover,...photos.filter(x=>x!==cover)]:photos,locations:stockByLocation.map(b=>b.location),stockByLocation,publicDescription:typeof p.publicDescription==='string'?p.publicDescription:'',keywords:Array.isArray(p.publicKeywords)?p.publicKeywords:[],collections:[]};
  });
 }
 function readWebsiteInventory(){
