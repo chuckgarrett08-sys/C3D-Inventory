@@ -195,14 +195,16 @@ function renderQueue() {
   const priceTags = $('labelFormat').value === 'price';
   const rows = queue.map((item, index) => {
     const sku = escapeHTML(item.sku);
+    const product = products.find(p => productCodes(p).includes(String(item.sku).toUpperCase()));
+    const description = escapeHTML(product?.name || 'Product not found');
     const destinations = priceTags ? `<td><select data-destination="${index}" aria-label="Destination for ${sku}">
       <option value="">Choose destination</option>
       ${tagDestinations.map(({name}) => `<option value="${escapeHTML(name)}"${name === item.destination ? ' selected' : ''}>${escapeHTML(name)}</option>`).join('')}
     </select></td>` : '';
-    return `<tr><td>${sku}</td>${destinations}<td><input class="qty" type="number" min="1" max="1000" value="${item.qty}" data-q="${index}" aria-label="Copies for ${sku}"></td><td><button data-remove="${index}">Remove</button></td></tr>`;
+    return `<tr><td>${sku}</td><td>${description}</td>${destinations}<td><input class="qty" type="number" min="1" max="1000" value="${item.qty}" data-q="${index}" aria-label="Copies for ${sku}"></td><td><button data-remove="${index}">Remove</button></td></tr>`;
   });
   $('queueList').innerHTML = '<h3>Queue: ' + total + ' stickers / ' + Math.ceil(total / labelsPerSheet()) + ' sheet(s)</h3>' +
-    (rows.length ? '<table><tr><th>SKU</th>' + (priceTags ? '<th>Destination</th>' : '') +
+    (rows.length ? '<table><tr><th>SKU</th><th>Description</th>' + (priceTags ? '<th>Destination</th>' : '') +
       '<th>Copies</th><th></th></tr>' + rows.join('') + '</table>' : '<p class="note">No labels queued yet.</p>');
 }
 $('queueList').addEventListener('change', e => {
