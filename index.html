@@ -17,6 +17,7 @@
   }
   .tagVendor,.tagPrice,.tagBooth {position:absolute;font-weight:bold}
   .tagVendor {top:4pt;right:6pt;font-size:9pt}
+  .tagVendor.tagVendorLeft {left:6pt;right:auto}
   .tagPrice {bottom:4pt;right:6pt;font-size:14pt}
   .tagBooth {bottom:5pt;left:6pt}
   .tagName {
@@ -232,7 +233,7 @@ const tagDestinations = [
   {name:'Wild West B', vendor:'1648', code:'B'},
   {name:'Wild West C', vendor:'1648', code:'C'},
   {name:'Pickin Chicken', vendor:'1648', code:''},
-  {name:'Chicken Coop', vendor:'648', code:''},
+  {name:'Chicken Coop', vendor:'648', code:'', vendorAlign:'left'},
   {name:'The Locals', vendor:'48', code:''}
 ];
 fillSelect($('tagDestination'), tagDestinations.map(destination => destination.name), 'Choose a location or booth');
@@ -249,7 +250,7 @@ function labelsPerSheet() {
 
 function priceTagSticker(product, destination) {
   return `<div class="priceTag">
-    <div class="tagVendor">${destination.vendor}</div>
+    <div class="tagVendor${destination.vendorAlign === 'left' ? ' tagVendorLeft' : ''}">${destination.vendor}</div>
     <div class="tagName">${escapeHTML(product.name)}</div>
     ${barcodeSvg(product.sku)}
     <div class="tagSku">${escapeHTML(product.sku)}</div>
@@ -334,7 +335,8 @@ function downloadPriceTagPdf() {
     for (const [index, {product,pattern,destination}] of tags.entries()) {
       const x = 36 + index % 2 * 108;
       const y = 313.2 - Math.floor(index / 2) * 97.2;
-      stream += pdfText(destination.vendor, x + 102, y + 84, 9, {bold:true,align:'right'});
+      const vendorLeft = destination.vendorAlign === 'left';
+      stream += pdfText(destination.vendor, x + (vendorLeft ? 6 : 102), y + 84, 9, {bold:true,align:vendorLeft ? 'left' : 'right'});
       const name = String(product.name ?? '').replace(/\s+/g, ' ').trim();
       textMeasure.font = '8px Arial';
       let lines = [];
