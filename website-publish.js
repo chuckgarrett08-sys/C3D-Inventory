@@ -22,7 +22,7 @@ function websiteCategory(p){
  return ({'3DP':'3D Printed Figures & Animals',CLK:'Clickers & Fidgets',SQH:'Squishies',MAG:'Magnets',TBL:'Tumblers, Mugs & Drinkware',LZR:'Laser Engraved Products',UVP:'UV Printed Products',DTF:'UV-DTF Products',ROK:'Rocks & Paint-Your-Own',MINI:'Miniatures & Mystery Items',GBL:'Miniatures & Mystery Items',HYP:'Hype Chains & Medallions',RES:'Other Gifts & Collectibles'})[code]||'Other Gifts & Collectibles';
 }
 function websiteProducts(rows,stock){
- const stores=new Set(['Wild West A','Wild West B','Wild West C','The Locals','Chicken Coop','Pickin Chicken','Rustic Rooster']);
+ const stores=new Set(['Wild West A','Wild West B','Wild West C','The Locals','The Locals Wall','Chicken Coop','Pickin Chicken','Rustic Rooster']);
  return rows.filter(p=>!p.mergedInto&&p.showInCatalog!==false&&p.sku&&!p.sku.startsWith('TEST-')).map(p=>{
   if(typeof p.name!=='string'||!p.name.trim())throw Error((p.sku||'An item')+' needs a product name before publishing.');
   const price=p.retail===null||p.retail===undefined||p.retail===''?null:Number(p.retail);
