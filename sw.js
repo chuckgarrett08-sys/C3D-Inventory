@@ -1,4 +1,4 @@
-const CACHE_NAME = 'c3d-inventory-offline-rev8-coop-vendor-left-v1';
+const CACHE_NAME = 'c3d-inventory-offline-rev8-locals-wall-v1';
 const APP_PATH = new URL('./', self.location.href).pathname;
 const APP_URL = APP_PATH + 'index.html';
 const TEST_URL = APP_PATH + 'C3D_Rev8_Isolated_TEST.html';
