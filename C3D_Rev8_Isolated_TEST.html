@@ -132,7 +132,7 @@
 <div id="labelSheet"></div><script>
 'use strict';
 const DB='C3DInventoryRev8IsolatedTest20261201',LEGACY='items',PRODUCTS='products',STOCK='stock',META='meta',SALES='wholesaleSales';let db,storageFailure='',storageMode='indexeddb',memoryStores={items:new Map(),products:new Map(),stock:new Map(),meta:new Map(),wholesaleSales:new Map(),marketplace:new Map(),customOrders:new Map(),retailSales:new Map(),vinted:new Map()},allProducts=[],products=[],balances=[],session=0,photoData=null,photoGallery=[],thumbnailIndex=0,cropTargetIndex=0,cropImage=null,cropRotation=0,cropRect=null,queue=[];const $=id=>document.getElementById(id);
-const defaults=[['3DP','3D Printed Products'],['ACC','Accessories'],['CLK','Clickers / Fidgets'],['GBL','Gumball Products'],['HYP','Hype Chains'],['LZR','Laser Products'],['MAG','Magnets'],['MINI','Miniatures'],['OTH','Other C3D Products'],['RES','Purchased for Resale'],['SQH','Squishies'],['ROK','C3D Rock Products'],['TBL','Tumblers'],['UVP','UV Printed Products'],['WS','Wildlife Series']];let prefixes=[...defaults];const locations=['Home / Available','Wild West A','Wild West B','The Locals','Chicken Coop','Pickin Chicken','Event / Other'];
+const defaults=[['3DP','3D Printed Products'],['ACC','Accessories'],['CLK','Clickers / Fidgets'],['GBL','Gumball Products'],['HYP','Hype Chains'],['LZR','Laser Products'],['MAG','Magnets'],['MINI','Miniatures'],['OTH','Other C3D Products'],['RES','Purchased for Resale'],['SQH','Squishies'],['ROK','C3D Rock Products'],['TBL','Tumblers'],['UVP','UV Printed Products'],['WS','Wildlife Series']];let prefixes=[...defaults];const locations=['Home / Available','Wild West A','Wild West B','The Locals','The Locals Wall','Chicken Coop','Pickin Chicken','Event / Other'];
 function msg(s,w=false){$('notice').textContent=s;$('notice').className='status'+(w?' warn':'')}function uuid(){return crypto.randomUUID?crypto.randomUUID():'c3d-'+Date.now()+'-'+Math.random().toString(36).slice(2)}function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}function openDB(){return new Promise((ok,no)=>{let settled=false,blocked=false;const finish=(err,value)=>{if(settled){if(value&&value.close)value.close();return}settled=true;clearTimeout(timer);err?no(err):ok(value)};const timer=setTimeout(()=>finish(Error(blocked?'Database upgrade blocked by another open Command Center tab. Close other Command Center tabs, then reopen this test file. Do not clear browser data.':'Database open timed out. The browser may be restricting local-file storage. Do not import or save records.')),12000);let r;try{r=indexedDB.open(DB,5)}catch(e){finish(e);return}r.onblocked=()=>{blocked=true;msg('Database upgrade blocked by another open Command Center tab. Waiting up to 12 seconds; do not clear storage.',true)};r.onupgradeneeded=()=>{let d=r.result;for(let [n,k] of [[LEGACY,'id'],[PRODUCTS,'id'],[STOCK,'id'],[META,'key'],[SALES,'id'],['marketplace','id'],['customOrders','id'],['retailSales','id'],['vinted','id']])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:k})};r.onsuccess=()=>finish(null,r.result);r.onerror=()=>finish(r.error||Error('Database open failed'))})}function os(n,mode='readonly'){return db.transaction(n,mode).objectStore(n)}
 async function getAll(n){return storageMode==='memory'?Array.from(memoryStores[n].values()):req(os(n).getAll())}
 async function put(n,x){if(storageMode==='memory')throw Error('Permanent storage unavailable; writes disabled');return req(os(n,'readwrite').put(x))}
@@ -234,7 +234,8 @@ const tagDestinations = [
   {name:'Wild West C', vendor:'1648', code:'C'},
   {name:'Pickin Chicken', vendor:'1648', code:''},
   {name:'Chicken Coop', vendor:'648', code:'', vendorAlign:'left'},
-  {name:'The Locals', vendor:'48', code:''}
+  {name:'The Locals', vendor:'48', code:''},
+  {name:'The Locals Wall', vendor:'48', code:'W'}
 ];
 fillSelect($('tagDestination'), tagDestinations.map(destination => destination.name), 'Choose a location or booth');
 $('labelFormat').addEventListener('change', () => {
@@ -1295,7 +1296,7 @@ function websiteCategory(p){
  return ({'3DP':'3D Printed Figures & Animals',CLK:'Clickers & Fidgets',SQH:'Squishies',MAG:'Magnets',TBL:'Tumblers, Mugs & Drinkware',LZR:'Laser Engraved Products',UVP:'UV Printed Products',DTF:'UV-DTF Products',ROK:'Rocks & Paint-Your-Own',MINI:'Miniatures & Mystery Items',GBL:'Miniatures & Mystery Items',HYP:'Hype Chains & Medallions',RES:'Other Gifts & Collectibles'})[code]||'Other Gifts & Collectibles';
 }
 function websiteProducts(rows,stock){
- const stores=new Set(['Wild West A','Wild West B','Wild West C','The Locals','Chicken Coop','Pickin Chicken','Rustic Rooster']);
+ const stores=new Set(['Wild West A','Wild West B','Wild West C','The Locals','The Locals Wall','Chicken Coop','Pickin Chicken','Rustic Rooster']);
  return rows.filter(p=>!p.mergedInto&&p.showInCatalog!==false&&p.sku&&!p.sku.startsWith('TEST-')).map(p=>{
   if(typeof p.name!=='string'||!p.name.trim())throw Error((p.sku||'An item')+' needs a product name before publishing.');
   const price=p.retail===null||p.retail===undefined||p.retail===''?null:Number(p.retail);
