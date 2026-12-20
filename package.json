@@ -3,9 +3,11 @@
   "private": true,
   "scripts": {
     "build": "python3 build-rev8.py",
-    "test": "node tests/rev8.cjs"
+    "test": "node tests/rev8.cjs",
+    "test:photo": "node tests/photo-search.cjs"
   },
   "devDependencies": {
-    "playwright": "1.62.1"
+    "playwright": "1.62.1",
+    "@napi-rs/canvas": "0.1.100"
   }
 }
