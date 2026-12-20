@@ -5,7 +5,8 @@
     "build": "python3 build-rev8.py",
     "test": "node tests/rev8.cjs",
     "test:photo": "node tests/photo-search.cjs",
-    "test:smart": "node tests/smart-photo.cjs"
+    "test:smart": "node tests/smart-photo.cjs",
+    "test:queue": "node tests/queue-protection.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",
