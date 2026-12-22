@@ -1571,7 +1571,7 @@ async function restoreWebsiteSession(){
 }
 const websiteStartup=setInterval(()=>{if(db&&storageMode==='indexeddb'){clearInterval(websiteStartup);restoreWebsiteSession().catch(error=>{$('websiteStatus').textContent='Could not resume website update: '+error.message;});}},500);
 
-</script><!-- WEBSITE PUBLISH END --></body></html>
+</script><!-- WEBSITE PUBLISH END --><script src="booth-visits.js"></script></body></html>
 
 
 
