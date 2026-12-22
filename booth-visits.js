@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const VP='business:visit:', TP='business:visit-template:', WP='business:visit-week:';
-const E=escapeHTML, el=id=>document.getElementById(id), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}), timeNow=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit'});
+const E=escapeHTML, el=id=>document.getElementById(id), today=()=>{const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=t=>parts.find(p=>p.type===t).value;return v('year')+'-'+v('month')+'-'+v('day')}, timeNow=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit'});
 const safePhoto=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
 const copy=x=>JSON.parse(JSON.stringify(x)), templateKey=l=>TP+encodeURIComponent(l);
 const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -52,7 +52,7 @@ css.textContent=`
 document.head.append(css);
 const nav=document.createElement('button');nav.id='tBoothVisits';nav.textContent='📷 Booth Visits';nav.onclick=()=>tab('boothVisits');el('tReports').before(nav);
 const page=document.createElement('div');page.id='bvPage';page.hidden=true;
-page.innerHTML=`<section><div class="bvHero"><h2>Booth Visits & Photo Journal</h2><p>One guided checklist for each visit. Photos and observations stay local and are included in full backups.</p></div><div class="bvCards"><button type="button" class="bvCard bvGreen" id="bvStartJump">Start Booth Visit<small>Choose your location and follow the photo checklist</small></button><button type="button" class="bvCard bvBlue" id="bvHistoryJump">Photo History<small>Compare visits and review saved display photos</small></button><button type="button" class="bvCard bvOrange" id="bvWeekJump">Weekly Check-In<small>Review missing visits, photos and reasons</small></button></div><p id="bvNotice" role="status" class="status">Open after storage is ready.</p><div id="bvStart"><div class="bvFormGrid"><div><label for="bvLocation">Location / booth</label><select id="bvLocation"></select></div><div><label for="bvDate">Visit date</label><input id="bvDate" type="date"></div></div><div class="actions" style="margin-top:12px"><button type="button" class="primary" id="bvStartButton">Start / resume visit</button><button type="button" id="bvNewButton">Start another visit</button></div></div></section>
+page.innerHTML=`<section><div class="bvHero"><h2>Booth Visits & Photo Journal</h2><p>One guided checklist for each visit. Photos and observations stay local and are included in full backups.</p></div><div class="bvCards"><button type="button" class="bvCard bvGreen" id="bvStartJump">Start Booth Visit<small>Choose your location and follow the photo checklist</small></button><button type="button" class="bvCard bvBlue" id="bvHistoryJump">Photo History<small>Compare visits and review saved display photos</small></button><button type="button" class="bvCard bvOrange" id="bvWeekJump">Weekly Check-In<small>Review missing visits, photos and reasons</small></button><button type="button" class="bvCard bvPurple" id="bvJournalJump">Weather &amp; Disruptions<small>Record weather, event interruptions and local conditions</small></button></div><p id="bvNotice" role="status" class="status">Open after storage is ready.</p><div id="bvStart"><div class="bvFormGrid"><div><label for="bvLocation">Location / booth</label><select id="bvLocation"></select></div><div><label for="bvDate">Visit date</label><input id="bvDate" type="date"></div></div><div class="actions" style="margin-top:12px"><button type="button" class="primary" id="bvStartButton">Start / resume visit</button><button type="button" id="bvNewButton">Start another visit</button></div></div></section>
 <section id="bvActive" hidden><div id="bvActiveHeader"></div><div class="bvFormGrid">
 <div><label for="bvType">Visit type</label><select id="bvType"><option value="">Choose visit type</option><option value="open">During shopping hours</option><option value="worknight">After-hours vendor work night</option><option value="closed">Store closed</option><option value="other">Other</option></select></div>
 <div><label for="bvTraffic">Observed shopper traffic</label><select id="bvTraffic"><option value="">Not yet recorded</option><option value="quiet">Quiet</option><option value="moderate">Moderate</option><option value="busy">Busy</option><option value="unknown">Not observable / unknown</option></select></div>
@@ -63,7 +63,7 @@ page.innerHTML=`<section><div class="bvHero"><h2>Booth Visits & Photo Journal</h
 <label for="bvReport">Sales report or tags status</label><select id="bvReport"><option value="">Not recorded</option><option>Received and entered</option><option>Received, not entered</option><option>Not yet due</option><option>Not received</option><option>Not applicable</option></select>
 <label for="bvNotes">Notes / reason for missing information</label><textarea id="bvNotes" placeholder="Optional; e.g. work night, unable to observe, no new products"></textarea>
 <div class="actions"><button type="button" class="primary" id="bvSaveDetails">Save visit details</button><button type="button" id="bvManage">Add or rename shelves</button></div>
-<div id="bvTemplate" hidden></div><h3 class="bvSectionTitle">Photo checklist</h3><p class="note">Take the same straight-on view each visit, ideally after restocking. Use optional before photos. Skipping requires a reason. Photos do not record sales or deduct stock.</p><div id="bvProgress"></div><div id="bvSlots"></div><div class="actions"><button type="button" class="primary" id="bvFinish">Finish visit</button><button type="button" id="bvClose">Save & close visit</button></div></section>
+<div id="bvTemplate" hidden></div><h3 class="bvSectionTitle">Photo checklist</h3><p class="note">Take arrival photos before touching merchandise. Take departure photos from the same angle after working. Each phase needs a photo or a reason. Photos do not record sales or deduct stock.</p><div id="bvProgress"></div><div id="bvPhase" class="actions"></div><div id="bvSlots"></div><div class="actions"><button type="button" class="primary" id="bvFinish">Finish visit</button><button type="button" id="bvClose">Save & close visit</button></div><p id="bvActiveStatus" role="status" class="status"></p></section>
 <section id="bvHistory"><h2>Photo history & comparison</h2><label for="bvHistLoc">Location / booth</label><select id="bvHistLoc"></select><div id="bvHistoryList"></div><div id="bvCompare" hidden></div></section>
 <section id="bvWeekly"><h2>Weekly visit & photo check-in</h2><label for="bvWeekDate">Select any date in the week</label><input type="date" id="bvWeekDate"><div id="bvWeekList"></div></section>
 <input id="bvCamera" type="file" accept="image/*" capture="environment" hidden><input id="bvGallery" type="file" accept="image/*" hidden>
@@ -71,7 +71,7 @@ page.innerHTML=`<section><div class="bvHero"><h2>Booth Visits & Photo Journal</h
 <dialog id="bvCrop"><h2>Identify a single item</h2><p class="note">Drag a rectangle around one product. Compare with existing inventory photos; review every match. No automatic stock or sales changes.</p><canvas id="bvCropCanvas"></canvas><div class="actions"><button type="button" class="primary" id="bvCropSearch">Compare selected item</button><button type="button" id="bvCropClose">Close</button></div><div id="bvCropResults"></div></dialog>`;
 el('backup').before(page);
 let visits=[], templates=[], weeks=[], active=null, original=null, busy=false, pick=null, histSelected=null, comparePrevious=null, cropSlot=null,cropImg=null,cropRect=null,cropStart=null,cropToken=0;
-const note=(msg,w=false)=>{el('bvNotice').textContent=msg;el('bvNotice').className='status'+(w?' warn':'')};
+const note=(msg,w=false)=>{for(const id of ['bvNotice','bvActiveStatus']){const n=el(id);if(n){n.textContent=msg;n.className='status'+(w?' warn':'')}}if(w&&active)el('bvActiveStatus')?.scrollIntoView({block:'nearest'})};
 const route=tab;
 tab=function(n){if(n==='boothVisits'){route('capture');el('capture').hidden=true;el('tCapture').classList.remove('active');page.hidden=false;nav.classList.add('active');load().catch(e=>note(e.message,true));}else{page.hidden=true;nav.classList.remove('active');route(n);if(n==='reports')analytics().catch(e=>el('bvAnalyticsResult').textContent=e.message)}};
 function options(id, list, placeholder){const sel=el(id),prev=sel.value;fillSelect(sel,list,placeholder);if(list.includes(prev))sel.value=prev}
@@ -87,11 +87,11 @@ async function load(){
  el('bvDate').value ||= today();el('bvWeekDate').value ||= today();
  if(active){const stored=visits.find(v=>v.key===active.key);if(stored&&stored.updatedAt!==original?.updatedAt)note('Visit changed on this device in another tab. Save will stop to avoid overwriting.',true);}
  else note(storageMode==='indexeddb'?'Ready. Choose a location and start your visit.':'Permanent storage is unavailable. Visit saving disabled.',storageMode!=='indexeddb');
- renderHistory();renderWeekly();
+ renderHistory();renderWeekly();await journalLoad(rows);
 }
 function startRecord(l,d){
- const slots=template(l).map(s=>({id:s.id,name:s.name,after:null,before:null,skip:'',counts:[],countsConfirmed:false,note:''}));
- return {key:VP+uuid(),kind:'visit',location:l,date:d,createdAt:new Date().toISOString(),status:'draft',type:'',traffic:'',arrival:d===today()?timeNow():'',departure:'',actions:'',seasonal:'',stockouts:'',report:'',notes:'',slots};
+ const slots=template(l).map(s=>({id:s.id,name:s.name,after:null,before:null,arrivalSkip:'',skip:'',counts:[],countsConfirmed:false,note:''}));
+ return {key:VP+uuid(),kind:'visit',location:l,date:d,createdAt:new Date().toISOString(),status:'draft',photoWorkflow:2,photoPhase:'arrival',type:'',traffic:'',arrival:d===today()?timeNow():'',departure:'',actions:'',seasonal:'',stockouts:'',report:'',notes:'',slots};
 }
 const getSlot=id=>active?.slots.find(s=>s.id===id);
 async function saveRecord(candidate,expected){
@@ -127,26 +127,40 @@ async function startVisit(fresh=false){
  const found=!fresh&&visitRows(l).find(v=>v.date===d&&v.status==='draft');
  if(found){active=copy(found);original=copy(found)}
  else{active=startRecord(l,d);original=null;fillDetails();if(!(await saveActive('New visit started.',false))){active=null;return}}
- el('bvActive').hidden=false;el('bvTemplate').hidden=true;fillDetails();renderActive();el('bvActive').scrollIntoView({block:'start'});el('bvHistLoc').value=l;renderHistory();renderWeekly();
+ el('bvActive').hidden=false;el('bvTemplate').hidden=true;fillDetails();renderActive();el('bvActive').scrollIntoView({block:'start'});el('bvHistLoc').value=l;renderHistory();renderWeekly();visitWeather();
 }
-function openExisting(key){const found=visits.find(v=>v.key===key);if(!found||busy)return;(async()=>{if(active&&!(await saveActive('Previous visit saved.',false)))return;active=copy(found);original=copy(found);el('bvLocation').value=found.location;el('bvDate').value=found.date;el('bvActive').hidden=false;el('bvTemplate').hidden=true;fillDetails();renderActive();el('bvActive').scrollIntoView({block:'start'});note('Opened saved visit. Edits affect the journal only.')})()}
+function openExisting(key){const found=visits.find(v=>v.key===key);if(!found||busy)return;(async()=>{if(active&&!(await saveActive('Previous visit saved.',false)))return;active=copy(found);original=copy(found);el('bvLocation').value=found.location;el('bvDate').value=found.date;el('bvActive').hidden=false;el('bvTemplate').hidden=true;fillDetails();renderActive();el('bvActive').scrollIntoView({block:'start'});note('Opened saved visit. Edits affect the journal only.');visitWeather()})()}
 function photoFigure(photo,label,slot,kind){
+ if(photo?.capturedAt&&!isNaN(Date.parse(photo.capturedAt)))label+=' · '+(photo.source==='camera'?'Taken / saved ':'Added ')+new Date(photo.capturedAt).toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'});
  if(!safePhoto(photo?.src))return '<figure><div class="bvNote">No photo</div><figcaption>'+E(label)+'</figcaption></figure>';
  return '<figure><img src="'+E(photo.src)+'" data-bv-zoom="'+E(slot)+'" data-bv-kind="'+E(kind)+'" alt="'+E(label)+'" tabindex="0"><figcaption>'+E(label)+'</figcaption></figure>';
 }
 function previousPhoto(v,slot){for(const x of older(v)){const s=x.slots.find(y=>y.id===slot);if(safePhoto(s?.after?.src))return {visit:x,slot:s}}return null}
 function previousCount(v,slot){for(const x of older(v)){const s=x.slots.find(y=>y.id===slot);if(s?.countsConfirmed)return {visit:x,slot:s}}return null}
-const completion=v=>({done:v.slots.filter(s=>safePhoto(s.after?.src)||s.skip).length,photos:v.slots.filter(s=>safePhoto(s.after?.src)).length,total:v.slots.length});
+const arrivalDone=s=>safePhoto(s.before?.src)||!!s.arrivalSkip;
+const departureDone=s=>safePhoto(s.after?.src)||!!s.skip;
+const completion=v=>{const arrival=v.slots.filter(arrivalDone).length,departure=v.slots.filter(departureDone).length,ap=v.slots.filter(s=>safePhoto(s.before?.src)).length,dp=v.slots.filter(s=>safePhoto(s.after?.src)).length;return {arrival,departure,ap,dp,done:departure+(v.photoWorkflow===2?arrival:0),photos:ap+dp,total:v.slots.length*(v.photoWorkflow===2?2:1)}};
 function badge(t,kind){return '<span class="bvStatus bv'+kind+'">'+E(t)+'</span>'}
 function renderActive(){
- if(!active)return;const count=completion(active),next=active.slots.find(s=>!safePhoto(s.after?.src)&&!s.skip);
- el('bvActiveHeader').innerHTML='<h2>'+E(active.location)+' · '+E(active.date)+'</h2>'+badge(active.status==='complete'?'Visit finished':'Visit in progress',active.status==='complete'?'Good':'Wait');
- el('bvProgress').innerHTML='<div class="bvRow"><b>'+count.done+' of '+count.total+' checked · '+count.photos+' after photos</b>'+badge(next?'Next: '+next.name:'Checklist reviewed',next?'Wait':'Good')+'</div><div class="bvProgress"><div style="width:'+Math.round(count.done/Math.max(1,count.total)*100)+'%"></div></div>';
+ if(!active)return;const count=completion(active),phase=active.photoPhase||'departure',arrival=phase==='arrival',next=active.slots.find(s=>!(arrival?arrivalDone(s):departureDone(s)));
+ el('bvActiveHeader').innerHTML='<h2>'+E(active.location)+' · '+E(active.date)+'</h2>'+badge(active.status==='complete'?'Visit finished':'Visit in progress',active.status==='complete'?'Good':'Wait')+' <button type="button" id="bvJumpPhotos">📷 Go to '+(arrival?'arrival':'departure')+' photos</button>';
+ el('bvJumpPhotos').onclick=()=>el('bvProgress').scrollIntoView({block:'start'});
+ el('bvProgress').innerHTML='<div class="bvRow"><b>Arrival: '+count.arrival+'/'+active.slots.length+' · Departure: '+count.departure+'/'+active.slots.length+'</b>'+badge(next?'Next: '+next.name:'Phase reviewed',next?'Wait':'Good')+'</div><div class="bvProgress"><div style="width:'+Math.round(count.done/Math.max(1,count.total)*100)+'%"></div></div>'+(active.photoWorkflow!==2?'<p class="bvTiny">Earlier pilot record: arrival photos were optional.</p>':'');
+ el('bvPhase').innerHTML='<button type="button" id="bvPhaseArrival" class="'+(arrival?'primary':'')+'">📷 Arrival — before work</button><button type="button" id="bvPhaseDeparture" class="'+(!arrival?'primary':'')+'">📷 Departure — after work</button><p class="bvNote" style="width:100%">'+(arrival?'STEP 1: Photograph each named display before stocking. When finished, tap Departure after you finish working.':'STEP 2: After stocking, photograph the same displays from the same angle before leaving. Review and finish the visit.')+'</p>';
+ el('bvPhaseArrival').onclick=()=>switchPhase('arrival');el('bvPhaseDeparture').onclick=()=>switchPhase('departure');
  el('bvSlots').innerHTML=active.slots.map(s=>{
- const prev=previousPhoto(active,s.id),prior=previousCount(active,s.id);
- const state=safePhoto(s.after?.src)?badge('After photo saved','Good'):s.skip?badge('Skipped: '+s.skip,'None'):badge('Photo needed','Wait');
- return '<article class="bvSlot" id="bv-slot-'+E(s.id)+'"><div class="bvRow"><h3>'+E(s.name)+'</h3>'+state+'</div><div class="bvPhotoPair">'+photoFigure(prev?.slot.after,prev?'Previous after · '+prev.visit.date:'No earlier photo',s.id,'previous')+photoFigure(s.after,'This visit · after',s.id,'after')+(s.before?photoFigure(s.before,'This visit · before',s.id,'before'):'')+'</div><div class="actions"><button type="button" class="primary" data-bv-action="camera" data-bv-id="'+E(s.id)+'">📷 Take after photo</button><button type="button" data-bv-action="gallery" data-bv-id="'+E(s.id)+'">Choose photo</button><button type="button" data-bv-action="before-camera" data-bv-id="'+E(s.id)+'">📷 Take before photo</button><button type="button" data-bv-action="before-gallery" data-bv-id="'+E(s.id)+'">Choose before photo</button><button type="button" data-bv-action="skip" data-bv-id="'+E(s.id)+'">'+(s.skip?'Change skip reason':'Skip with reason')+'</button></div><details '+(s.countsConfirmed?'open':'')+'><summary style="margin-top:12px;font-weight:650">Smart shelf review — '+(s.countsConfirmed?'confirmed count baseline':'optional product counts')+'</summary><p class="note">Identify individual products, confirm the full visible shelf counts, and compare against the previous confirmed count. No automatic deductions.</p>'+countHtml(s,prior)+'</details></article>';
+ const prev=previousPhoto(active,s.id),prior=previousCount(active,s.id),photo=arrival?s.before:s.after,skip=arrival?s.arrivalSkip:s.skip;
+ const state=safePhoto(photo?.src)?badge('Photo saved','Good'):skip?badge('Skipped: '+skip,'None'):badge('Photo needed','Wait');
+ const name=arrival?'Arrival':'Departure';
+ const reference=arrival?photoFigure(prev?.slot.after,prev?'Previous departure · '+prev.visit.date:'No earlier departure photo',s.id,'previous'):photoFigure(s.before,'This visit · arrival',s.id,'before');
+ return '<article class="bvSlot" id="bv-slot-'+E(s.id)+'"><div class="bvRow"><h3>'+E(s.name)+'</h3>'+state+'</div><div class="bvPhotoPair">'+reference+photoFigure(photo,'This visit · '+name.toLowerCase(),s.id,arrival?'before':'after')+'</div><div class="actions"><button type="button" class="primary" data-bv-action="'+(arrival?'before-camera':'camera')+'" data-bv-id="'+E(s.id)+'">📷 Take '+name+' photo</button><button type="button" data-bv-action="'+(arrival?'before-gallery':'gallery')+'" data-bv-id="'+E(s.id)+'">Choose '+name+' photo</button><button type="button" data-bv-action="'+(arrival?'arrival-skip':'skip')+'" data-bv-id="'+E(s.id)+'">'+(skip?'Change skip reason':'Skip '+name+' with reason')+'</button></div>'+(arrival?'':'<details '+(s.countsConfirmed?'open':'')+'><summary style="margin-top:12px;font-weight:650">Smart shelf review — '+(s.countsConfirmed?'confirmed count baseline':'optional product counts')+'</summary><p class="note">Identify individual products, confirm the full visible shelf counts, and compare against the previous confirmed count. No automatic deductions.</p>'+countHtml(s,prior)+'</details>')+'</article>';
  }).join('');
+}
+async function switchPhase(phase){
+ if(!active||busy)return;
+ if(phase==='departure'&&active.photoWorkflow===2&&active.slots.some(s=>!arrivalDone(s)))return note('Complete the arrival photos or skip each missing arrival with a reason before moving on.',true);
+ active.photoPhase=phase;
+ if(await saveActive(phase==='arrival'?'Arrival checklist — before work.':'Departure checklist — after work.'))el('bvProgress').scrollIntoView({block:'start'});
 }
 function countHtml(s,prior){
  const counts=Array.isArray(s.counts)?s.counts:[];
@@ -163,42 +177,42 @@ async function addCount(slotId,p,qty){
  readDetails();const c=slot.counts.find(x=>x.productId===p.id);if(c)c.qty=qty;else slot.counts.push({productId:p.id,sku:p.sku,name:p.name,qty});
  slot.countsConfirmed=false;await saveActive('Visible count saved; confirm full shelf counts when finished.');
 }
-function photoPick(id,kind,camera){if(busy||!active)return;pick={key:active.key,id,kind};const input=el(camera?'bvCamera':'bvGallery');input.value='';input.click()}
+function photoPick(id,kind,camera){if(busy||!active)return;pick={key:active.key,id,kind,camera};const input=el(camera?'bvCamera':'bvGallery');input.value='';input.click()}
 async function receivePhoto(input){
  const f=input.files?.[0],p=pick;input.value='';pick=null;if(!f||!p||!active||p.key!==active.key||busy)return;
  const s=getSlot(p.id);if(!s)return;if(s[p.kind]&&!confirm('Replace this visit’s '+p.kind+' photo? Older visit photos are kept.'))return;
- busy=true;note('Saving photo…');try{const src=await compressPhoto(f);if(!safePhoto(src))throw Error('Unsupported image');if(active?.key!==p.key)throw Error('Visit changed');s[p.kind]={src,capturedAt:new Date().toISOString(),source:'camera or gallery'};if(p.kind==='after'){s.skip='';s.countsConfirmed=false;}}catch(e){note('Photo not saved: '+e.message,true);busy=false;return}busy=false;if(await saveActive('Photo saved. Continue to the next shelf.')){const next=active.slots.find(x=>!safePhoto(x.after?.src)&&!x.skip);if(next)el('bv-slot-'+next.id)?.scrollIntoView({block:'start',behavior:'smooth'})}
+ busy=true;note('Saving photo…');try{const src=await compressPhoto(f);if(!safePhoto(src))throw Error('Unsupported image');if(active?.key!==p.key)throw Error('Visit changed');s[p.kind]={src,capturedAt:new Date().toISOString(),source:p.camera?'camera':'gallery'};if(p.kind==='after'){s.skip='';s.countsConfirmed=false;}else{s.arrivalSkip='';}}catch(e){note('Photo not saved: '+e.message,true);busy=false;return}busy=false;if(await saveActive('Photo saved. Continue to the next shelf.')){const next=active.slots.find(x=>!(p.kind==='before'?arrivalDone(x):departureDone(x)));if(next)el('bv-slot-'+next.id)?.scrollIntoView({block:'start',behavior:'smooth'})}
 }
 function manage(){if(!active)return;readDetails();el('bvTemplate').hidden=!el('bvTemplate').hidden;if(!el('bvTemplate').hidden)renderTemplate()}
 function renderTemplate(){el('bvTemplate').innerHTML='<h3>Display names for '+E(active.location)+'</h3><p class="note">Names become the checklist for future visits. Rename a shelf without losing its photo history.</p>'+active.slots.map(s=>'<div class="bvRow"><span>'+E(s.name)+'</span><div class="actions"><button type="button" data-bv-action="rename" data-bv-id="'+E(s.id)+'">Rename</button><button type="button" data-bv-action="remove-slot" data-bv-id="'+E(s.id)+'">Remove slot</button></div></div>').join('')+'<label>New shelf or display name</label><input id="bvNewSlot" placeholder="e.g. Shelf 3 — Magnets"><button type="button" id="bvAddSlot">Add shelf</button>';el('bvAddSlot').onclick=()=>{const name=el('bvNewSlot').value.trim();if(name)changeTemplate('add',null,name)}}
 async function changeTemplate(action,id,name){
  if(busy||!active)return;readDetails();const old=copy(active.slots);
- if(action==='add')active.slots.push({id:uuid(),name,after:null,before:null,skip:'',counts:[],countsConfirmed:false,note:''});
+ if(action==='add')active.slots.push({id:uuid(),name,after:null,before:null,arrivalSkip:'',skip:'',counts:[],countsConfirmed:false,note:''});
  else if(action==='rename')getSlot(id).name=name;
  else if(action==='remove'){if(active.slots.length<=1)return note('Keep at least one photo slot.',true);const s=getSlot(id);if(s.after||s.before||s.counts?.length)return note('This slot has photos or counts. Keep it for the visit; rename it if needed.',true);active.slots=active.slots.filter(x=>x.id!==id)}
  const key=templateKey(active.location),prior=templates.find(t=>t.key===key),record={key,kind:'visit-template',location:active.location,slots:active.slots.map(({id,name})=>({id,name}))};
  try{const saved=await saveRecord(record,prior||null);templates=templates.filter(t=>t.key!==key);templates.push(saved);if(!(await saveActive('Display checklist saved for future visits.')))return;renderTemplate()}catch(e){active.slots=old;note(e.message,true)}
 }
 async function finish(){
- if(!active||busy)return;readDetails();const missing=active.slots.filter(s=>!safePhoto(s.after?.src)&&!s.skip);
+ if(!active||busy)return;readDetails();const missing=active.slots.filter(s=>!departureDone(s)),arrivalMissing=active.photoWorkflow===2?active.slots.filter(s=>!arrivalDone(s)):[];
  if(!active.type)return note('Choose the visit type before finishing.',true);
  if(active.type==='open'&&!active.traffic)return note('Record observed traffic or choose Not observable / unknown.',true);
  if(active.type==='open'&&active.traffic==='unknown'&&!active.notes)return note('Add a brief note explaining why traffic was not observable.',true);
  if(!active.report)return note('Choose the sales report / tags status, including Not yet due or Not applicable.',true);
- if(missing.length)return note('Still missing: '+missing.map(s=>s.name).join(', ')+'. Take photos or skip with a reason before finishing.',true);
+ if(arrivalMissing.length||missing.length)return note('Still missing: '+[arrivalMissing.length?'Arrival — '+arrivalMissing.map(s=>s.name).join(', '):'',missing.length?'Departure — '+missing.map(s=>s.name).join(', '):''].filter(Boolean).join('; ')+'. Take photos or skip with a reason before finishing.',true);
  if(!active.departure&&active.date===today())el('bvDeparture').value=timeNow();
  active.status='complete';await saveActive('Visit finished and saved. Your photos will be included in the full backup.');
 }
 function renderHistory(){
  const l=el('bvHistLoc').value;const rows=visitRows(l);
- el('bvHistoryList').innerHTML=rows.length?rows.map(v=>{const n=completion(v);return '<div class="bvRow"><div><b>'+E(v.date)+'</b> · '+E(v.arrival||'')+' '+badge(v.status==='complete'?'Complete':'Draft',v.status==='complete'?'Good':'Wait')+'<br><small>'+n.photos+' after photos · '+n.done+'/'+n.total+' reviewed</small></div><div class="actions"><button type="button" data-bv-open="'+E(v.key)+'">Open</button><button type="button" data-bv-history="'+E(v.key)+'">Compare</button></div></div>'}).join(''):'<p class="note">No visits saved for this location yet.</p>';
+ el('bvHistoryList').innerHTML=rows.length?rows.map(v=>{const n=completion(v);return '<div class="bvRow"><div><b>'+E(v.date)+'</b> · '+E(v.arrival||'')+' '+badge(v.status==='complete'?'Complete':'Draft',v.status==='complete'?'Good':'Wait')+'<br><small>'+n.ap+' arrival / '+n.dp+' departure photos · '+n.done+'/'+n.total+' reviewed</small></div><div class="actions"><button type="button" data-bv-open="'+E(v.key)+'">Open</button><button type="button" data-bv-history="'+E(v.key)+'">Compare</button></div></div>'}).join(''):'<p class="note">No visits saved for this location yet.</p>';
  if(histSelected&&!rows.some(v=>v.key===histSelected)){histSelected=null;el('bvCompare').hidden=true}
  else if(histSelected)renderCompare();
 }
 function renderCompare(){
  const v=visits.find(x=>x.key===histSelected);if(!v)return;const prevs=older(v),prev=prevs.find(x=>x.key===comparePrevious)||prevs[0];comparePrevious=prev?.key||null;
  const ids=[...new Set([...v.slots.map(s=>s.id),...(prev?.slots||[]).map(s=>s.id)])];el('bvCompare').hidden=false;
- el('bvCompare').innerHTML='<h3>Compare '+E(v.date)+'</h3><label>Earlier visit</label><select id="bvPreviousSelect">'+(prevs.length?prevs.map(x=>'<option value="'+E(x.key)+'" '+(x.key===comparePrevious?'selected':'')+'>'+E(x.date+' '+(x.arrival||''))+'</option>').join(''):'<option>No earlier visit</option>')+'</select>'+ids.map(id=>{const s=v.slots.find(x=>x.id===id),p=prev?.slots.find(x=>x.id===id);return '<article class="bvSlot"><h3>'+E(s?.name||p?.name)+'</h3><div class="bvPhotoPair">'+photoFigure(p?.after,prev?prev.date:'Earlier visit',id,'history-previous')+photoFigure(s?.after,v.date,id,'history-current')+'</div></article>'}).join('');
+ el('bvCompare').innerHTML='<h3>Compare '+E(v.date)+'</h3><label>Earlier visit</label><select id="bvPreviousSelect">'+(prevs.length?prevs.map(x=>'<option value="'+E(x.key)+'" '+(x.key===comparePrevious?'selected':'')+'>'+E(x.date+' '+(x.arrival||''))+'</option>').join(''):'<option>No earlier visit</option>')+'</select>'+ids.map(id=>{const s=v.slots.find(x=>x.id===id),p=prev?.slots.find(x=>x.id===id);return '<article class="bvSlot"><h3>'+E(s?.name||p?.name)+'</h3><div class="bvPhotoPair">'+photoFigure(p?.after,prev?'Previous departure · '+prev.date:'Earlier departure',id,'history-previous')+photoFigure(s?.before,'Arrival · '+v.date,id,'history-arrival')+photoFigure(s?.after,'Departure · '+v.date,id,'history-current')+'</div></article>'}).join('');
  el('bvPreviousSelect').onchange=()=>{comparePrevious=el('bvPreviousSelect').value;renderCompare()}
 }
 function renderWeekly(){
@@ -216,7 +230,7 @@ async function weekReason(l){
 }
 function zoom(id,kind){let src,label;const s=getSlot(id);
  if(kind==='previous'){const p=active&&previousPhoto(active,id);src=p?.slot.after?.src;label=p?.visit.date}
- else if(kind==='history-current'||kind==='history-previous'){const v=visits.find(x=>x.key===(kind==='history-current'?histSelected:comparePrevious));src=v?.slots.find(x=>x.id===id)?.after?.src;label=v?.date}
+ else if(['history-current','history-previous','history-arrival'].includes(kind)){const v=visits.find(x=>x.key===(kind==='history-previous'?comparePrevious:histSelected));src=v?.slots.find(x=>x.id===id)?.[kind==='history-arrival'?'before':'after']?.src;label=v?.date}
  else{src=s?.[kind]?.src;label=s?.name+' — '+kind}if(safePhoto(src)){el('bvLightboxImg').src=src;el('bvLightboxLabel').textContent=label||'';el('bvLightbox').showModal()}
 }
 function openCrop(id){const s=getSlot(id);if(!safePhoto(s?.after?.src))return;readDetails();cropSlot=id;cropRect=null;cropImg=new Image();cropImg.onload=()=>{drawCrop();el('bvCrop').showModal();el('bvCropResults').textContent='Select a single product in the photograph.'};cropImg.src=s.after.src}
@@ -246,7 +260,8 @@ page.addEventListener('click',async e=>{
  const {bvAction:a,bvId:id,bvIndex:i}=b.dataset;if(!a||!active||busy)return;const s=getSlot(id);if(!s)return;
  if(['camera','gallery','before-camera','before-gallery'].includes(a))return photoPick(id,a.startsWith('before')?'before':'after',a==='camera'||a==='before-camera');
  if(a==='crop')return openCrop(id);
- if(a==='skip'){if(safePhoto(s.after?.src))return note('This slot already has an after photo. Keep it or replace it.',true);const why=prompt('Reason for skipping (e.g. '+reasonOptions.slice(2,6).join(', ')+', not applicable):',s.skip||'');if(why===null||!why.trim())return;readDetails();s.skip=why.trim();return saveActive('Skip reason saved.')}
+ if(a==='skip'||a==='arrival-skip'){const arrival=a==='arrival-skip',key=arrival?'arrivalSkip':'skip';if(safePhoto(s[arrival?'before':'after']?.src))return note('This phase already has a photo. Keep it or replace it.',true);const why=prompt('Why is this '+(arrival?'arrival':'departure')+' photo skipped? e.g. '+reasonOptions.slice(2,6).join(', ')+', not applicable:',s[key]||'');if(why===null||!why.trim())return;readDetails();s[key]=why.trim();return saveActive('Skip reason saved.')}
+
  if(a==='rename'){const name=prompt('New display name:',s.name);if(name?.trim())return changeTemplate('rename',id,name.trim());return}
  if(a==='remove-slot'){if(confirm('Remove this empty slot from the current and future checklist? Earlier photos are preserved.'))return changeTemplate('remove',id);return}
  if(a==='add-count'){const inp=[...page.querySelectorAll('[data-bv-product]')].find(x=>x.dataset.bvProduct===id),qty=[...page.querySelectorAll('[data-bv-qty]')].find(x=>x.dataset.bvQty===id);const p=matchProduct(inp.value);if(!p||qty.value==='')return note('Select the product by exact name or SKU and enter the visible quantity.',true);return addCount(id,p,Number(qty.value))}
@@ -256,8 +271,116 @@ page.addEventListener('click',async e=>{
 });
 page.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('img[data-bv-zoom]'))zoom(e.target.dataset.bvZoom,e.target.dataset.bvKind)});
 nav.addEventListener('click',refreshProductsList);el('bvStartButton').addEventListener('click',refreshProductsList);el('bvNewButton').addEventListener('click',refreshProductsList);
+// Daily station observations and context journals: local backup-covered records, not ledger entries.
+const WX='business:weather:', CT='business:disruption:', EC='business:event-conditions:';
+const cities=['Gentry, AR','Prairie Grove, AR','Siloam Springs, AR','Lincoln, AR'];
+const weatherCity=l=>/^Chicken Coop$/i.test(l)?cities[0]:/^(The Locals|Wild West|Rustic Rooster)/i.test(l)?cities[1]:/^Pickin Chicken$/i.test(l)?cities[2]:/^Appletown/i.test(l)?cities[3]:'';
+const stations={
+ 'Gentry, AR':[['USW00053955','Siloam Springs Airport'],['USW00053922','Northwest Arkansas National Airport']],
+ 'Siloam Springs, AR':[['USW00053955','Siloam Springs Airport'],['USW00053922','Northwest Arkansas National Airport']],
+ 'Prairie Grove, AR':[['USW00093993','Fayetteville Drake Field'],['USW00053922','Northwest Arkansas National Airport']],
+ 'Lincoln, AR':[['USW00093993','Fayetteville Drake Field'],['USW00053955','Siloam Springs Airport']]
+};
+let wxRows=[],contextRows=[],salesContext=[],wxAttempt=new Map(),wxInflight=new Map(),contextEdit=null,eventEdit=null,wxEdit=null;
+const wxKey=(city,date)=>WX+encodeURIComponent(city)+':'+date;
+const wxFind=(city,date)=>wxRows.find(x=>x.key===wxKey(city,date));
+function upsert(list,row){const i=list.findIndex(x=>x.key===row.key);if(i<0)list.push(row);else list[i]=row;}
+const numeric=x=>x!==undefined&&x!==null&&x!==''&&Number.isFinite(Number(x))?Number(x):null;
+function weatherValues(raw){return {high:numeric(raw.TMAX),low:numeric(raw.TMIN),rain:numeric(raw.PRCP),snow:numeric(raw.SNOW)}}
+const dailyText=w=>w?[(w.high!=null||w.low!=null)?'High '+(w.high==null?'—':w.high+'°F')+' / Low '+(w.low==null?'—':w.low+'°F'):null,w.rain!=null?w.rain+' in precipitation':null,w.snow!=null?w.snow+' in snow':null].filter(Boolean).join(' · '):'';
+function weatherLabel(city,date){
+ if(!city)return '<p class="bvNote">No station assigned for this location. Add a manual observation in the journal.</p>';
+ const w=wxFind(city,date);
+ return '<div class="bvNote"><b>'+E(city)+' · '+E(date)+'</b><br>'+ (w?.daily?E(dailyText(w.daily))+'<br><span class="bvTiny">NOAA: '+E(w.stationName)+' — nearby daily station, not booth conditions.</span>':badge('Daily weather pending / unavailable','Wait')+'<br><span class="bvTiny">Daily archive may be delayed; retry while online. No missing measurement is treated as zero.</span>')+(w?.observation?'<br><b>Observed:</b> '+E(w.observation):'')+'</div>';
+}
+function paintVisitWeather(){if(!active)return;el('bvVisitWeather').innerHTML=weatherLabel(weatherCity(active.location),active.date);}
+function refreshLocalContext(meta){wxRows=meta.filter(x=>x.key?.startsWith(WX));contextRows=meta.filter(x=>x.key?.startsWith(CT)||x.key?.startsWith(EC));}
+async function fetchWeather(city,dates,force=false){
+ if(!stations[city])return;
+ const requested=[...new Set(dates)].filter(d=>validDate(d)&&d<=today()&&(force||!wxFind(city,d)?.daily)&& (force||!wxAttempt.has(wxKey(city,d))||Date.now()-wxAttempt.get(wxKey(city,d))>3600000)).sort();
+ if(!requested.length)return;
+ // Bound requests: 31-day slices, only save dates with relevant visits or dated sales.
+ for(let i=0;i<requested.length;){
+ const start=requested[i],endLimit=dayShift(start,30),batch=[];while(i<requested.length&&requested[i]<=endLimit)batch.push(requested[i++]);
+ const inflightKey=city+'|'+start+'|'+batch.at(-1);if(wxInflight.has(inflightKey)){await wxInflight.get(inflightKey);continue}
+ const job=(async()=>{
+  for(const d of batch)wxAttempt.set(wxKey(city,d),Date.now());
+  try{
+   const params=new URLSearchParams({dataset:'daily-summaries',stations:stations[city].map(a=>a[0]).join(','),startDate:start,endDate:batch.at(-1),dataTypes:'TMAX,TMIN,PRCP,SNOW',units:'standard',format:'json'});
+   const response=await fetch('https://www.ncei.noaa.gov/access/services/data/v1?'+params,{signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw Error('Weather service unavailable');const raw=await response.json();if(!Array.isArray(raw))throw Error('Unexpected weather response');
+   for(const date of batch){
+    let best=null;for(const [id,name] of stations[city]){const hit=raw.find(r=>r.STATION===id&&r.DATE===date);if(!hit)continue;const daily=weatherValues(hit);if(Object.values(daily).some(v=>v!=null)){const score=Object.values(daily).filter(v=>v!=null).length;if(!best||score>Object.values(best.daily).filter(v=>v!=null).length)best={stationId:id,stationName:name,daily};if(daily.high!=null&&daily.low!=null&&daily.rain!=null)break}}
+    if(!best)continue;const old=wxFind(city,date);if(storageMode!=='indexeddb'||!db)continue;
+    try{const saved=await saveRecord({...old,key:wxKey(city,date),kind:'weather',city,date,...best,source:'NOAA NCEI Daily Summaries',retrievedAt:new Date().toISOString()},old||null);upsert(wxRows,saved)}catch(e){console.warn('Weather save skipped',e.message)}
+   }
+  }catch(e){console.warn('Weather lookup pending',e.message)}
+ })();wxInflight.set(inflightKey,job);try{await job}finally{wxInflight.delete(inflightKey)}
+ }
+}
+function visitWeather(){
+ if(!active)return;const city=weatherCity(active.location),date=active.date;paintVisitWeather();fetchWeather(city,[date]).then(paintVisitWeather);
+}
+const journal=document.createElement('section');journal.id='bvJournal';
+journal.innerHTML=`<div class="bvHero"><h2>Weather, Events & Disruptions</h2><p>Capture conditions that may help explain unusual sales. Not proof of cause.</p></div>
+<h3>Daily weather by city</h3><p class="note">Nearby NOAA daily observed high/low, precipitation and snow are automatically retrieved for recorded dates when connected. The archive can lag; note local conditions or temperature now, and the archive can fill in later.</p>
+<div class="bvFormGrid"><div><label>City</label><select id="bvWxCity"></select></div><div><label>Date</label><input id="bvWxDate" type="date"></div></div><div id="bvWxView"></div>
+<label>Local observed conditions (optional)</label><textarea id="bvWxObservation" placeholder="Cold, snowing, 20°F; heavy rain; wind; road conditions"></textarea><div class="actions"><button type="button" class="primary" id="bvWxSave">Save local observation</button><button type="button" id="bvWxFetch">Refresh NOAA weather</button><button type="button" id="bvReturnVisit">Return to visit</button></div>
+<h3>Regional / local disruption</h3><p class="note">Record storms, tornado damage, outages, road closures or event cancellation. Specify what you know; do not assume a sales effect.</p>
+<label>Disruption title</label><input id="bvDisTitle" placeholder="Siloam Springs tornado / roads affected"><div class="bvFormGrid"><div><label>From date (if known)</label><input id="bvDisStart" type="date"></div><div><label>Through date (if known)</label><input id="bvDisEnd" type="date"></div></div><label>Affected location(s)</label><div id="bvDisLocs" class="bvFormGrid"></div><label>Details / observed impact</label><textarea id="bvDisNote" placeholder="Neither booth damaged; possible travel disruption; actual impact unknown"></textarea><div class="actions"><button type="button" class="primary" id="bvDisSave">Save disruption</button><button type="button" id="bvDisClear">New / clear</button></div>
+<h3>Event operating conditions — one record per event day</h3><p class="note">Record actual selling minutes, not setup/packing, subtracting any closed or interrupted time. Enter the same event name used in Sales for a read-only link.</p>
+<div class="bvFormGrid"><div><label>Event name</label><input id="bvEvName" placeholder="2nd Saturday"></div><div><label>Event date</label><input id="bvEvDate" type="date"></div><div><label>City (optional)</label><select id="bvEvCity"></select></div><div><label>Event operation</label><select id="bvEvStatus"><option>Normal</option><option>Interrupted</option><option>Ended early</option><option>Cancelled</option></select></div><div><label>Planned selling minutes</label><input id="bvEvPlan" type="number" min="0" max="1440" step="1" placeholder="240 for 4 hours"></div><div><label>Actual selling minutes</label><input id="bvEvActual" type="number" min="0" max="1440" step="1" placeholder="Subtract interruption time"></div><div><label>Gross sales if not entered in Sales (optional)</label><input id="bvEvGross" type="number" min="0" step=".01"></div></div>
+<label>Weather / interruption reason or other notes</label><textarea id="bvEvNote" placeholder="Lightning forced city closure; no confirmed effect on normal sales"></textarea><div class="actions"><button type="button" class="primary" id="bvEvSave">Save event conditions</button><button type="button" id="bvEvClear">New / clear</button></div>
+<div id="bvJournalStatus" role="status" class="status"></div><h3>Saved disruptions & event notes</h3><div id="bvContextList"></div>`;
+page.insertBefore(journal,el('bvHistory'));
+el('bvActiveHeader').after(Object.assign(document.createElement('div'),{id:'bvVisitWeather'}),Object.assign(document.createElement('button'),{id:'bvVisitWeatherNote',type:'button',textContent:'Record local weather / disruption'}));
+const field=id=>el(id).value.trim(),jstatus=t=>el('bvJournalStatus').textContent=t;
+function setWxEditor(city,date){if(city)el('bvWxCity').value=city;el('bvWxDate').value=date||today();showWxEditor();wxLookup(false)}
+function showWxEditor(){const city=field('bvWxCity'),date=field('bvWxDate');wxEdit=wxFind(city,date)||null;el('bvWxObservation').value=wxEdit?.observation||'';el('bvWxView').innerHTML=weatherLabel(city,date)}
+async function wxLookup(force){const city=field('bvWxCity'),date=field('bvWxDate');if(!validDate(date)||!city)return;el('bvWxFetch').disabled=true;try{await fetchWeather(city,[date],force);if(city===field('bvWxCity')&&date===field('bvWxDate')){el('bvWxView').innerHTML=weatherLabel(city,date);wxEdit=wxFind(city,date)||null;}paintVisitWeather()}finally{el('bvWxFetch').disabled=false}}
+function disChecks(selected=[]){el('bvDisLocs').innerHTML=['All locations',...locList()].map(l=>'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" data-bv-dis-loc="'+E(l)+'" '+(selected.includes(l)?'checked':'')+'>'+E(l)+'</label>').join('')}
+function clearDis(){contextEdit=null;for(const id of ['bvDisTitle','bvDisStart','bvDisEnd','bvDisNote'])el(id).value='';disChecks()}
+function clearEvent(){eventEdit=null;for(const id of ['bvEvName','bvEvPlan','bvEvActual','bvEvGross','bvEvNote'])el(id).value='';el('bvEvDate').value=today();el('bvEvStatus').value='Normal';el('bvEvCity').value=''}
+function eventStats(e,sales){
+ const rows=sales.filter(r=>exact(r)&&r.date===e.date&&r.location==='Event / Other'&&r.eventName?.trim().toLowerCase()===e.name.toLowerCase());
+ const amount=rows.length?rows.reduce((sum,r)=>sum+gross(r),0):e.gross;
+ return {amount,source:rows.length?'dated Sales ledger':amount!=null?'manual context amount':'no matched sales',perHour:amount!=null&&e.actual>0?amount/(e.actual/60):null};
+}
+function contextHtml(rows,sales,edit=false){return rows.length?rows.map(c=>{
+ const event=c.kind==='event-conditions';const stats=event?eventStats(c,sales):null;
+ return '<article class="bvSlot"><div class="bvRow"><b>'+E(event?c.name:c.title)+'</b>'+badge(event?c.status:'Disruption','Wait')+'</div><p>'+E(event?c.date+' · '+(c.city||'City not specified'):(c.start||'Date unconfirmed')+(c.end?' to '+c.end:'')+' · '+(c.locations?.join(', ')||'Affected locations unknown'))+'</p>'+(event?'<p>Planned: '+(c.planned==null?'Unknown':c.planned+' min')+' · Actual: '+(c.actual==null?'Unknown':c.actual+' min')+' · Gross: '+(stats.amount==null?'Unknown':money(stats.amount))+' ('+E(stats.source)+') · '+(stats.perHour==null?'Sales/hr unavailable':money(stats.perHour)+'/actual selling hour')+'</p>':'')+(c.note?'<p>'+E(c.note)+'</p>':'')+(edit?'<button type="button" data-bv-context-edit="'+E(c.key)+'">Edit record</button>':'')+'</article>';
+ }).join(''):'<p class="note">No disruption or event condition records yet.</p>'}
+function renderJournal(){el('bvContextList').innerHTML=contextHtml([...contextRows].sort((a,b)=>(b.date||b.start||'').localeCompare(a.date||a.start||'')),salesContext,true)}
+async function journalLoad(rows){refreshLocalContext(rows);options('bvWxCity',cities,'Choose city');options('bvEvCity',cities,'City not specified');if(!el('bvWxCity').value)el('bvWxCity').value=cities[0];el('bvWxDate').value ||= today();el('bvEvDate').value ||= today();if(!contextEdit)disChecks();showWxEditor();salesContext=await getAll('retailSales');renderJournal()}
+el('bvVisitWeatherNote').onclick=()=>{if(active)setWxEditor(weatherCity(active.location),active.date);journal.scrollIntoView({block:'start'})};
+el('bvReturnVisit').onclick=()=>{if(active)el('bvActive').scrollIntoView({block:'start'});else el('bvStart').scrollIntoView({block:'start'})};
+el('bvJournalJump').onclick=()=>{journal.scrollIntoView({block:'start'});wxLookup(false)};
+for(const id of ['bvWxCity','bvWxDate'])el(id).onchange=()=>{showWxEditor();wxLookup(false)};
+el('bvWxFetch').onclick=()=>wxLookup(true);
+el('bvWxSave').onclick=async()=>{const city=field('bvWxCity'),date=field('bvWxDate'),observation=field('bvWxObservation');if(!city||!validDate(date)||!observation)return jstatus('Choose a city/date and enter the observed conditions.');const old=wxFind(city,date);try{const saved=await saveRecord({...old,key:wxKey(city,date),kind:'weather',city,date,observation},old||null);upsert(wxRows,saved);showWxEditor();paintVisitWeather();jstatus('Local observation saved.')}catch(e){jstatus(e.message)}};
+el('bvDisClear').onclick=clearDis;el('bvEvClear').onclick=clearEvent;
+el('bvDisSave').onclick=async()=>{const title=field('bvDisTitle'),start=field('bvDisStart'),end=field('bvDisEnd'),note=field('bvDisNote'),locations=[...journal.querySelectorAll('[data-bv-dis-loc]:checked')].map(x=>x.dataset.bvDisLoc);if(!title||!note||!locations.length||(start&&!validDate(start))||(end&&(!validDate(end)||!start||end<start)))return jstatus('Enter a title, affected locations and notes. Dates can be unknown; end date cannot precede start date.');const old=contextEdit;try{const saved=await saveRecord({key:old?.key||CT+uuid(),kind:'disruption',title,start,end,locations,note},old||null);upsert(contextRows,saved);clearDis();renderJournal();jstatus('Disruption saved — effect on sales not assumed.')}catch(e){jstatus(e.message)}};
+el('bvEvSave').onclick=async()=>{const name=field('bvEvName'),date=field('bvEvDate'),city=field('bvEvCity'),status=field('bvEvStatus'),planned=numeric(field('bvEvPlan')),actual=numeric(field('bvEvActual')),gross=numeric(field('bvEvGross')),note=field('bvEvNote');if(!name||!validDate(date)||[planned,actual].some(x=>x!=null&&(!Number.isInteger(x)||x<0||x>1440))||(gross!=null&&gross<0)||(status==='Cancelled'&&actual!=null&&actual!==0))return jstatus('Check event name, date, selling minutes (0–1440) and sales. Cancelled events cannot have positive actual time.');const old=eventEdit,dupe=contextRows.find(x=>x.kind==='event-conditions'&&x.date===date&&x.name.toLowerCase()===name.toLowerCase()&&x.key!==old?.key);if(dupe)return jstatus('An event with this name/date is already recorded. Edit that record.');try{const saved=await saveRecord({key:old?.key||EC+uuid(),kind:'event-conditions',name,date,city,status,planned,actual,gross,note},old||null);upsert(contextRows,saved);clearEvent();salesContext=await getAll('retailSales');renderJournal();jstatus('Event conditions saved. No sales were added.');if(city)fetchWeather(city,[date])}catch(e){jstatus(e.message)}};
+journal.addEventListener('click',e=>{const b=e.target.closest('[data-bv-context-edit]');if(!b)return;const row=contextRows.find(x=>x.key===b.dataset.bvContextEdit);if(!row)return;if(row.kind==='disruption'){contextEdit=row;for(const [id,key] of Object.entries({bvDisTitle:'title',bvDisStart:'start',bvDisEnd:'end',bvDisNote:'note'}))el(id).value=row[key]||'';disChecks(row.locations||[]);el('bvDisTitle').scrollIntoView({block:'center'})}else{eventEdit=row;for(const [id,key] of Object.entries({bvEvName:'name',bvEvDate:'date',bvEvCity:'city',bvEvStatus:'status',bvEvPlan:'planned',bvEvActual:'actual',bvEvGross:'gross',bvEvNote:'note'}))el(id).value=row[key]??'';el('bvEvName').scrollIntoView({block:'center'})}});
+function contextReport(rows,meta,l,from,to){
+ const within=d=>validDate(d)&&(!from||d>=from)&&(!to||d<=to);
+ const daily=new Map();
+ const relevant=meta.filter(v=>v.key?.startsWith(VP)&&locMatches(l,v)&&within(v.date));
+ for(const r of [...rows.filter(exact),...relevant]){
+  const city=weatherCity(r.location);if(!city)continue;const key=city+'|'+r.date;
+  if(!daily.has(key))daily.set(key,{city,date:r.date,value:0,lines:0,visits:0});
+  const d=daily.get(key);if(r.key?.startsWith(VP))d.visits++;else{d.value+=gross(r);d.lines++}
+ }
+ const contexts=meta.filter(c=>c.key?.startsWith(CT)||c.key?.startsWith(EC)).filter(c=>c.kind==='disruption'?(!l||c.locations?.includes('All locations')||c.locations?.some(location=>locMatches(l,{location})))&&(!c.start||!to||c.start<=to)&&(!c.end||!from||c.end>=from):(!l||l==='Event / Other')&&within(c.date));
+ for(const c of contexts.filter(c=>c.kind==='event-conditions'&&c.city&&within(c.date))){const key=c.city+'|'+c.date;if(!daily.has(key))daily.set(key,{city:c.city,date:c.date,value:0,lines:0,visits:0,event:true});}
+ const list=[...daily.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.city.localeCompare(b.city));
+ const table=list.length?'<div class="bvScroll"><table><thead><tr><th>Date / city</th><th>Daily weather / notes</th><th>Recorded gross sales</th></tr></thead><tbody>'+list.map(d=>'<tr><td>'+E(d.date+' · '+d.city)+'</td><td>'+weatherLabel(d.city,d.date)+'</td><td>'+E(d.lines?money(d.value):'No dated sales')+'</td></tr>').join('')+'</tbody></table></div>':'<p>No dated sales or visits in a mapped city for this selection.</p>';
+ return {html:'<h3>Weather & sales context</h3><p class="bvNote">Station observations are matched by city and actual sales / visit date, never report-entry date. Missing days are not zero. Weather and disruption records add context; they do not establish causation.</p><button type="button" id="bvOpenJournal">Open weather & disruption journal</button><p id="bvWxReportStatus" class="bvTiny"></p>'+table+'<h3>Regional disruptions & event interruptions</h3>'+contextHtml(contexts,rows),list};
+}
+async function syncReportWeather(list,run){const groups=new Map();for(const d of list.filter(d=>!wxFind(d.city,d.date)?.daily).slice(0,60)){const g=groups.get(d.city)||[];g.push(d.date);groups.set(d.city,g)}if(!groups.size)return;const status=el('bvWxReportStatus');if(status)status.textContent='Checking up to 60 recent missing city-days; archived observations may lag.';await Promise.all([...groups].map(([city,dates])=>fetchWeather(city,dates)));if(run===analRun&&analMode==='context')await analytics(true)}
+
 // Read-only reports. Sales ledger rows are never rewritten or added to statements.
-const analyticsSection=document.createElement('section');analyticsSection.id='bvAnalytics';analyticsSection.innerHTML=`<div class="bvHero"><h2>Sales Analytics & Restocking</h2><p>Color charts for best sellers, weekly patterns and seasonal sales.</p></div><div class="bvCards"><button class="bvCard bvBlue" data-bv-report="best">🏆 Best Sellers<small>Products ranked by units or revenue</small></button><button class="bvCard bvGreen" data-bv-report="days">📅 Busiest & slowest days<small>Sales activity and observations</small></button><button class="bvCard bvPurple" data-bv-report="season">📈 Seasonal Trends<small>Month-to-month changes and seasons</small></button><button class="bvCard bvOrange" data-bv-report="places">🏪 Location Performance<small>Compare locations in the selected period</small></button></div><div class="bvFormGrid"><div><label for="bvAnalLoc">Location</label><select id="bvAnalLoc"></select></div><div><label for="bvAnalPeriod">Reporting period</label><select id="bvAnalPeriod"><option value="90">Last 90 days</option><option value="month">This calendar month</option><option value="year">Year to date</option><option value="all">All recorded dates</option><option value="custom">Custom dates</option></select></div><div><label for="bvAnalMetric">Ranking metric</label><select id="bvAnalMetric"><option value="units">Units sold</option><option value="gross">Gross sales</option></select></div><div><label for="bvAnalLimit">Best seller count</label><select id="bvAnalLimit"><option>5</option><option>10</option><option>20</option></select></div><div id="bvAnalFromWrap" hidden><label for="bvAnalFrom">From</label><input id="bvAnalFrom" type="date"></div><div id="bvAnalToWrap" hidden><label for="bvAnalTo">Through</label><input id="bvAnalTo" type="date"></div><div><label for="bvAnalYear">Seasonal year</label><input id="bvAnalYear" type="number" min="2000" max="2100" value="${new Date().getFullYear()}"></div></div><div class="actions"><button type="button" id="bvAnalRefresh">Refresh chart</button><button type="button" id="bvAnalPrint">Print chart</button></div><div id="bvAnalyticsResult" aria-live="polite"></div>`;
+const analyticsSection=document.createElement('section');analyticsSection.id='bvAnalytics';analyticsSection.innerHTML=`<div class="bvHero"><h2>Sales Analytics & Restocking</h2><p>Color charts for best sellers, weekly patterns and seasonal sales.</p></div><div class="bvCards"><button class="bvCard bvBlue" data-bv-report="best">🏆 Best Sellers<small>Products ranked by units or revenue</small></button><button class="bvCard bvGreen" data-bv-report="days">📅 Busiest & slowest days<small>Sales activity and observations</small></button><button class="bvCard bvPurple" data-bv-report="season">📈 Seasonal Trends<small>Month-to-month changes and seasons</small></button><button class="bvCard bvOrange" data-bv-report="places">🏪 Location Performance<small>Compare locations in the selected period</small></button><button class="bvCard bvPurple" data-bv-report="context">🌦 Weather &amp; Disruptions<small>Daily weather, sales dates, interruptions and regional events</small></button></div><div class="bvFormGrid"><div><label for="bvAnalLoc">Location</label><select id="bvAnalLoc"></select></div><div><label for="bvAnalPeriod">Reporting period</label><select id="bvAnalPeriod"><option value="90">Last 90 days</option><option value="month">This calendar month</option><option value="year">Year to date</option><option value="all">All recorded dates</option><option value="custom">Custom dates</option></select></div><div><label for="bvAnalMetric">Ranking metric</label><select id="bvAnalMetric"><option value="units">Units sold</option><option value="gross">Gross sales</option></select></div><div><label for="bvAnalLimit">Best seller count</label><select id="bvAnalLimit"><option>5</option><option>10</option><option>20</option></select></div><div id="bvAnalFromWrap" hidden><label for="bvAnalFrom">From</label><input id="bvAnalFrom" type="date"></div><div id="bvAnalToWrap" hidden><label for="bvAnalTo">Through</label><input id="bvAnalTo" type="date"></div><div><label for="bvAnalYear">Seasonal year</label><input id="bvAnalYear" type="number" min="2000" max="2100" value="${new Date().getFullYear()}"></div></div><div class="actions"><button type="button" id="bvAnalRefresh">Refresh chart</button><button type="button" id="bvAnalPrint">Print chart</button></div><div id="bvAnalyticsResult" aria-live="polite"></div>`;
 el('reports').prepend(analyticsSection);
 let analMode='best',analRun=0;
 const gross=r=>{const x=retailGross(r);return Number.isFinite(x)?Math.max(0,x):0};
@@ -269,12 +392,12 @@ function fmt(v,metric){return metric==='gross'?money(v):String(Math.round(v*10)/
 function bars(rows,metric,color){
  const max=Math.max(0,...rows.map(r=>r.value));return rows.map(r=>'<div class="bvBarRow"><span>'+E(r.label)+'</span><div class="bvBarTrack"><span style="width:'+(max?Math.min(100,r.value/max*100):0)+'%;background:'+color(r)+'"></span></div><span class="bvBarVal">'+E(r.display??fmt(r.value,metric))+'</span></div>').join('');
 }
-async function analytics(){
+async function analytics(skipSync=false){
  const run=++analRun;if(!db&&storageMode==='indexeddb')return;
- const locs=[...new Set(['Wild West','The Locals (combined)',...locList()])];options('bvAnalLoc',locs,'All locations');
+ const locs=[...new Set(['Wild West','The Locals (combined)',...locList(),'Event / Other'])];options('bvAnalLoc',locs,'All locations');
  const [from,to]=ranges(),l=el('bvAnalLoc').value,metric=el('bvAnalMetric').value;el('bvAnalFromWrap').hidden=el('bvAnalToWrap').hidden=el('bvAnalPeriod').value!=='custom';
  if(from&&to&&from>to){el('bvAnalyticsResult').textContent='Choose a valid date range.';return}
- const [sales,meta]=await Promise.all([getAll('retailSales'),getAll(META)]);if(run!==analRun)return;
+ const [sales,meta]=await Promise.all([getAll('retailSales'),getAll(META)]);if(run!==analRun)return;refreshLocalContext(meta);
  const all=sales.filter(r=>locMatches(l,r)&&validDate(r.date)),rows=all.filter(r=>(!from||(r.periodStart||r.date)>=from)&&(!to||r.date<=to));
  const label=(l||'All locations')+' · '+(from||'All start dates')+' to '+(to||'latest');
  const summary='<p class="note">'+E(label)+' · '+rows.length+' ledger lines. Store statements are not counted twice. Undated or missing reports are not assumed to have zero sales.</p>';
@@ -294,6 +417,8 @@ async function analytics(){
   const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const ms=monthNames.map((label,i)=>{const key=y+'-'+String(i+1).padStart(2,'0'),v=monthMap.get(key),priorKey=i===0?(y-1)+'-12':y+'-'+String(i).padStart(2,'0'),prev=monthMap.get(priorKey);const pct=v&&prev&&prev.value>0?((v.value-prev.value)/prev.value*100):null;return {label,value:v?.value||0,n:v?.n||0,pct,display:v?fmt(v.value,metric)+(pct!=null?' · '+(pct>=0?'+':'')+pct.toFixed(0)+'%':''):'No data'}});
   const seasons=[['Winter (Dec–Feb)',[(y-1)+'-12',y+'-01',y+'-02']],['Spring (Mar–May)',[y+'-03',y+'-04',y+'-05']],['Summer (Jun–Aug)',[y+'-06',y+'-07',y+'-08']],['Fall (Sep–Nov)',[y+'-09',y+'-10',y+'-11']]].map(([label,keys])=>{const months=keys.map(k=>monthMap.get(k)).filter(Boolean),value=months.reduce((a,b)=>a+b.value,0);return {label,value,n:months.length,display:months.length?fmt(value,metric)+' · '+months.length+'/3 months':'No data'}});
   const launches=meta.filter(x=>x.key?.startsWith(VP)&&x.seasonal&&x.date?.startsWith(String(y))&&locMatches(l,x));content='<h3>Seasonal trends · '+y+'</h3><p class="note">Calendar-month recorded sales; month-to-month percentages compare only months with recorded data. Incomplete reporting can skew changes. Summary period totals are assigned to their ending month; actual sale dates are preferred.</p>'+bars(ms,metric,r=>r.pct==null?'#779bc0':r.pct>=0?'#25885b':'#c26243')+'<h3>Seasonal recorded sales</h3>'+bars(seasons,metric,()=> '#7652a1')+'<h3>Seasonal merchandise placed on shelves</h3>'+(launches.length?launches.map(x=>'<div class="bvRow"><b>'+E(x.date)+' · '+E(x.location)+'</b><span>'+E(x.seasonal)+'</span></div>').join(''):'<p>No seasonal placement notes yet. Record them during your booth visits.</p>');
+ }else if(analMode==='context'){
+  const context=contextReport(rows,meta,l,from,to);el('bvAnalyticsResult').innerHTML=context.html;el('bvOpenJournal').onclick=()=>{tab('boothVisits');journal.scrollIntoView({block:'start'})};if(!skipSync)syncReportWeather(context.list,run).catch(console.warn);return;
  }else{
   const m=new Map();for(const r of rows){const x=m.get(r.location)||{label:r.location,value:0};x.value+=metric==='gross'?gross(r):units(r);m.set(r.location,x)}content='<h3>Location performance</h3>'+summary+bars([...m.values()].sort((a,b)=>b.value-a.value),metric,()=> '#b36a20');
  }
