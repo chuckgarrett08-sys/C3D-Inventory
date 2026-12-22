@@ -1,4 +1,4 @@
-const CACHE_NAME = 'c3d-inventory-offline-rev8-label-default-one';
+const CACHE_NAME = 'c3d-inventory-offline-rev8-booth-visits-v1';
 const APP_PATH = new URL('./', self.location.href).pathname;
 const APP_URL = APP_PATH + 'index.html';
 const TEST_URL = APP_PATH + 'C3D_Rev8_Isolated_TEST.html';
@@ -10,7 +10,8 @@ self.addEventListener('install', event => {
         APP_PATH,
         APP_URL,
         TEST_URL,
-        APP_PATH + 'photo-recognition-worker.js'
+        APP_PATH + 'photo-recognition-worker.js',
+        APP_PATH + 'booth-visits.js'
       ]))
       .then(() => self.skipWaiting())
   );
