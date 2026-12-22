@@ -16,13 +16,13 @@ const locationNames=()=>[...new Set(locations.filter(l=>l!=='Home / Available'))
 const isEventLocation=l=>/^(event\s*\/\s*other|events?(?:\s*[-:]\s*.+)?|2nd saturday|second saturday|men[’']?s night|farmers[’']? market)$/i.test(l.trim());
 const regularPattern=/^(chicken coop|pickin[’']? chicken|wild west(?:\s+(?:booth\s*)?[abc])?|(?:the )?locals(?:\s+wall)?|rustic rooster)$/i;
 const formerPattern=/old soul|whimsical|sassafras/i;
+const isPickinChicken=l=>/^pickin[’']? chicken$/i.test(l.trim());
 function locationRole(l,from=today(),to=from){
- if(l==='Home / Available')return 'archive';
+ if(l==='Home / Available'||isPickinChicken(l))return 'archive';
  if(isEventLocation(l))return 'event';
  const explicit=locationRules?.roles?.find(x=>x.location===l)?.role;
  if(['regular','other','archive','event'].includes(explicit))return explicit;
  if(formerPattern.test(l))return 'archive';
- if(/^pickin[’']? chicken$/i.test(l)&&from>='2027-01-01')return 'archive';
  if(/^rustic rooster$/i.test(l)&&to<'2027-01-01')return 'other';
  if(regularPattern.test(l))return 'regular';
  return 'other';
@@ -52,7 +52,7 @@ function fillHistoryLocations(preferred){
  sel.value=all.includes(prev)?prev:(selectedVisit()||g.regular[0]||'');
 }
 function renderLocationSettings(){
- const groups=locationGroups(),all=[...groups.regular,...groups.other,...groups.archive,...groups.event.filter(l=>!isEventLocation(l))];
+ const groups=locationGroups(),all=[...groups.regular,...groups.other,...groups.archive,...groups.event.filter(l=>!isEventLocation(l))].filter(l=>!isPickinChicken(l));
  el('bvLocationSettingsList').innerHTML=all.map(l=>{
  const def=locationRules?.roles?.find(x=>x.location===l)?.role||'auto';
  return '<label class="bvRow"><span>'+E(l)+' <small class="bvTiny">('+E(locationRole(l)==='regular'?'Regular / weekly':locationRole(l)==='archive'?'Historical only':locationRole(l)==='event'?'Event only':'Other / occasional')+')</small></span><select data-bv-role="'+E(l)+'" style="width:auto;max-width:100%">'+[['auto','Automatic'],['regular','Regular / weekly'],['other','Other / occasional'],['event','Event only'],['archive','Historical only']].map(([v,t])=>'<option value="'+v+'" '+(v===def?'selected':'')+'>'+E(t)+'</option>').join('')+'</select></label>';
@@ -389,12 +389,24 @@ const field=id=>el(id).value.trim(),jstatus=t=>el('bvJournalStatus').textContent
 function setWxEditor(city,date){if(city)el('bvWxCity').value=city;el('bvWxDate').value=date||today();showWxEditor();wxLookup(false)}
 function showWxEditor(){const city=field('bvWxCity'),date=field('bvWxDate');wxEdit=wxFind(city,date)||null;el('bvWxObservation').value=wxEdit?.observation||'';el('bvWxView').innerHTML=weatherLabel(city,date)}
 async function wxLookup(force){const city=field('bvWxCity'),date=field('bvWxDate');if(!validDate(date)||!city)return;el('bvWxFetch').disabled=true;try{await fetchWeather(city,[date],force);if(city===field('bvWxCity')&&date===field('bvWxDate')){el('bvWxView').innerHTML=weatherLabel(city,date);wxEdit=wxFind(city,date)||null;}paintVisitWeather()}finally{el('bvWxFetch').disabled=false}}
+const physicalLocation=l=>/^wild west(?:\s+(?:booth\s*)?[abc])?$/i.test(l)?'Wild West':/^(?:the )?locals(?:\s+wall|\s+\(combined\))?$/i.test(l)?'The Locals':l;
+const physicalLocations=ls=>[...new Set(ls.map(physicalLocation))];
+const contextLocationMatches=(reportLocation,affectedLocation)=>!reportLocation||affectedLocation==='All locations'||physicalLocation(reportLocation)===physicalLocation(affectedLocation)||locMatches(reportLocation,{location:affectedLocation});
+function affectedChoices(){
+ const start=field('bvDisStart')||today(),end=field('bvDisEnd')||start,g=locationGroups(start,end);
+ const standard=physicalLocations(['All locations',...g.regular]),extra=physicalLocations([...g.other,...g.event]).filter(l=>!standard.includes(l));
+ return {standard,extra};
+}
+function retainedHistorical(selected=contextEdit?.locations||[]){
+ const {standard,extra}=affectedChoices();
+ return physicalLocations(selected).filter(l=>!standard.includes(l)&&!extra.includes(l));
+}
 function disSelected(){return [...el('bvDisLocs').querySelectorAll('[data-bv-dis-loc]:checked')].map(x=>x.dataset.bvDisLoc)}
 function disChecks(selected=[]){
- const start=field('bvDisStart')||today(),end=field('bvDisEnd')||start,g=locationGroups(start,end);
- const standard=['All locations',...g.regular],extra=[...g.other,...g.event],historic=selected.filter(l=>!standard.includes(l)&&!extra.includes(l));
+ const {standard,extra}=affectedChoices();selected=physicalLocations(selected);
+ const historic=retainedHistorical(contextEdit?.locations||selected);
  const checks=ls=>ls.map(l=>'<label class="bvDisChoice"><input type="checkbox" data-bv-dis-loc="'+E(l)+'" '+(selected.includes(l)?'checked':'')+'><span>'+E(l)+'</span></label>').join('');
- el('bvDisLocs').innerHTML='<div class="bvFormGrid">'+checks(standard)+'</div>'+(extra.length?'<details class="bvDisclosure" '+(extra.some(l=>selected.includes(l))?'open':'')+'><summary>Other locations &amp; events</summary><div class="bvFormGrid">'+checks(extra)+'</div></details>':'')+(historic.length?'<details class="bvDisclosure" open><summary>Previously selected historical locations</summary><div class="bvFormGrid">'+checks(historic)+'</div></details>':'');
+ el('bvDisLocs').innerHTML='<div class="bvFormGrid">'+checks(standard)+'</div>'+(extra.length?'<details class="bvDisclosure" '+(extra.some(l=>selected.includes(l))?'open':'')+'><summary>Other locations &amp; events</summary><div class="bvFormGrid">'+checks(extra)+'</div></details>':'')+(historic.length?'<p class="bvTiny">Historical links retained from this record: '+E(historic.join(', '))+'</p>':'');
 }
 function clearDis(){contextEdit=null;for(const id of ['bvDisTitle','bvDisStart','bvDisEnd','bvDisNote'])el(id).value='';disChecks()}
 function clearEvent(){eventEdit=null;for(const id of ['bvEvName','bvEvPlan','bvEvActual','bvEvGross','bvEvNote'])el(id).value='';el('bvEvDate').value=today();el('bvEvStatus').value='Normal';el('bvEvCity').value=''}
@@ -405,7 +417,7 @@ function eventStats(e,sales){
 }
 function contextHtml(rows,sales,edit=false){return rows.length?rows.map(c=>{
  const event=c.kind==='event-conditions';const stats=event?eventStats(c,sales):null;
- return '<article class="bvSlot"><div class="bvRow"><b>'+E(event?c.name:c.title)+'</b>'+badge(event?c.status:'Disruption','Wait')+'</div><p>'+E(event?c.date+' · '+(c.city||'City not specified'):(c.start||'Date unconfirmed')+(c.end?' to '+c.end:'')+' · '+(c.locations?.join(', ')||'Affected locations unknown'))+'</p>'+(event?'<p>Planned: '+(c.planned==null?'Unknown':c.planned+' min')+' · Actual: '+(c.actual==null?'Unknown':c.actual+' min')+' · Gross: '+(stats.amount==null?'Unknown':money(stats.amount))+' ('+E(stats.source)+') · '+(stats.perHour==null?'Sales/hr unavailable':money(stats.perHour)+'/actual selling hour')+'</p>':'')+(c.note?'<p>'+E(c.note)+'</p>':'')+(edit?'<button type="button" data-bv-context-edit="'+E(c.key)+'">Edit record</button>':'')+'</article>';
+ return '<article class="bvSlot"><div class="bvRow"><b>'+E(event?c.name:c.title)+'</b>'+badge(event?c.status:'Disruption','Wait')+'</div><p>'+E(event?c.date+' · '+(c.city||'City not specified'):(c.start||'Date unconfirmed')+(c.end?' to '+c.end:'')+' · '+(physicalLocations(c.locations||[]).join(', ')||'Affected locations unknown'))+'</p>'+(event?'<p>Planned: '+(c.planned==null?'Unknown':c.planned+' min')+' · Actual: '+(c.actual==null?'Unknown':c.actual+' min')+' · Gross: '+(stats.amount==null?'Unknown':money(stats.amount))+' ('+E(stats.source)+') · '+(stats.perHour==null?'Sales/hr unavailable':money(stats.perHour)+'/actual selling hour')+'</p>':'')+(c.note?'<p>'+E(c.note)+'</p>':'')+(edit?'<button type="button" data-bv-context-edit="'+E(c.key)+'">Edit record</button>':'')+'</article>';
  }).join(''):'<p class="note">No disruption or event condition records yet.</p>'}
 function renderJournal(){el('bvContextList').innerHTML=contextHtml([...contextRows].sort((a,b)=>(b.date||b.start||'').localeCompare(a.date||a.start||'')),salesContext,true)}
 async function journalLoad(rows){refreshLocalContext(rows);options('bvWxCity',cities,'Choose city');options('bvEvCity',cities,'City not specified');if(!el('bvWxCity').value)el('bvWxCity').value=cities[0];el('bvWxDate').value ||= today();el('bvEvDate').value ||= today();if(!contextEdit)disChecks();showWxEditor();salesContext=await getAll('retailSales');renderJournal()}
@@ -416,7 +428,7 @@ for(const id of ['bvWxCity','bvWxDate'])el(id).onchange=()=>{showWxEditor();wxLo
 el('bvWxFetch').onclick=()=>wxLookup(true);
 el('bvWxSave').onclick=async()=>{const city=field('bvWxCity'),date=field('bvWxDate'),observation=field('bvWxObservation');if(!city||!validDate(date)||!observation)return jstatus('Choose a city/date and enter the observed conditions.');const old=wxFind(city,date);try{const saved=await saveRecord({...old,key:wxKey(city,date),kind:'weather',city,date,observation},old||null);upsert(wxRows,saved);showWxEditor();paintVisitWeather();jstatus('Local observation saved.')}catch(e){jstatus(e.message)}};
 el('bvDisClear').onclick=clearDis;el('bvEvClear').onclick=clearEvent;for(const id of ['bvDisStart','bvDisEnd'])el(id).onchange=()=>disChecks(disSelected());
-el('bvDisSave').onclick=async()=>{const title=field('bvDisTitle'),start=field('bvDisStart'),end=field('bvDisEnd'),note=field('bvDisNote'),locations=[...journal.querySelectorAll('[data-bv-dis-loc]:checked')].map(x=>x.dataset.bvDisLoc);if(!title||!note||!locations.length||(start&&!validDate(start))||(end&&(!validDate(end)||!start||end<start)))return jstatus('Enter a title, affected locations and notes. Dates can be unknown; end date cannot precede start date.');const old=contextEdit;try{const saved=await saveRecord({key:old?.key||CT+uuid(),kind:'disruption',title,start,end,locations,note},old||null);upsert(contextRows,saved);clearDis();renderJournal();jstatus('Disruption saved — effect on sales not assumed.')}catch(e){jstatus(e.message)}};
+el('bvDisSave').onclick=async()=>{const title=field('bvDisTitle'),start=field('bvDisStart'),end=field('bvDisEnd'),note=field('bvDisNote'),locations=physicalLocations([...disSelected(),...retainedHistorical()]);if(!title||!note||!locations.length||(start&&!validDate(start))||(end&&(!validDate(end)||!start||end<start)))return jstatus('Enter a title, affected locations and notes. Dates can be unknown; end date cannot precede start date.');const old=contextEdit;try{const saved=await saveRecord({key:old?.key||CT+uuid(),kind:'disruption',title,start,end,locations,note},old||null);upsert(contextRows,saved);clearDis();renderJournal();jstatus('Disruption saved — effect on sales not assumed.')}catch(e){jstatus(e.message)}};
 el('bvEvSave').onclick=async()=>{const name=field('bvEvName'),date=field('bvEvDate'),city=field('bvEvCity'),status=field('bvEvStatus'),planned=numeric(field('bvEvPlan')),actual=numeric(field('bvEvActual')),gross=numeric(field('bvEvGross')),note=field('bvEvNote');if(!name||!validDate(date)||[planned,actual].some(x=>x!=null&&(!Number.isInteger(x)||x<0||x>1440))||(gross!=null&&gross<0)||(status==='Cancelled'&&actual!=null&&actual!==0))return jstatus('Check event name, date, selling minutes (0–1440) and sales. Cancelled events cannot have positive actual time.');const old=eventEdit,dupe=contextRows.find(x=>x.kind==='event-conditions'&&x.date===date&&x.name.toLowerCase()===name.toLowerCase()&&x.key!==old?.key);if(dupe)return jstatus('An event with this name/date is already recorded. Edit that record.');try{const saved=await saveRecord({key:old?.key||EC+uuid(),kind:'event-conditions',name,date,city,status,planned,actual,gross,note},old||null);upsert(contextRows,saved);clearEvent();salesContext=await getAll('retailSales');renderJournal();jstatus('Event conditions saved. No sales were added.');if(city)fetchWeather(city,[date])}catch(e){jstatus(e.message)}};
 journal.addEventListener('click',e=>{const b=e.target.closest('[data-bv-context-edit]');if(!b)return;const row=contextRows.find(x=>x.key===b.dataset.bvContextEdit);if(!row)return;if(row.kind==='disruption'){contextEdit=row;for(const [id,key] of Object.entries({bvDisTitle:'title',bvDisStart:'start',bvDisEnd:'end',bvDisNote:'note'}))el(id).value=row[key]||'';disChecks(row.locations||[]);el('bvDisTitle').scrollIntoView({block:'center'})}else{eventEdit=row;for(const [id,key] of Object.entries({bvEvName:'name',bvEvDate:'date',bvEvCity:'city',bvEvStatus:'status',bvEvPlan:'planned',bvEvActual:'actual',bvEvGross:'gross',bvEvNote:'note'}))el(id).value=row[key]??'';el('bvEvName').scrollIntoView({block:'center'})}});
 function contextReport(rows,meta,l,from,to){
@@ -428,7 +440,7 @@ function contextReport(rows,meta,l,from,to){
   if(!daily.has(key))daily.set(key,{city,date:r.date,value:0,lines:0,visits:0});
   const d=daily.get(key);if(r.key?.startsWith(VP))d.visits++;else{d.value+=gross(r);d.lines++}
  }
- const contexts=meta.filter(c=>c.key?.startsWith(CT)||c.key?.startsWith(EC)).filter(c=>c.kind==='disruption'?(!l||c.locations?.includes('All locations')||c.locations?.some(location=>locMatches(l,{location})))&&(!c.start||!to||c.start<=to)&&(!c.end||!from||c.end>=from):(!l||l==='Event / Other')&&within(c.date));
+ const contexts=meta.filter(c=>c.key?.startsWith(CT)||c.key?.startsWith(EC)).filter(c=>c.kind==='disruption'?(!l||c.locations?.some(location=>contextLocationMatches(l,location)))&&(!c.start||!to||c.start<=to)&&(!c.end||!from||c.end>=from):(!l||l==='Event / Other')&&within(c.date));
  for(const c of contexts.filter(c=>c.kind==='event-conditions'&&c.city&&within(c.date))){const key=c.city+'|'+c.date;if(!daily.has(key))daily.set(key,{city:c.city,date:c.date,value:0,lines:0,visits:0,event:true});}
  const list=[...daily.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.city.localeCompare(b.city));
  const table=list.length?'<div class="bvScroll"><table><thead><tr><th>Date / city</th><th>Daily weather / notes</th><th>Recorded gross sales</th></tr></thead><tbody>'+list.map(d=>'<tr><td>'+E(d.date+' · '+d.city)+'</td><td>'+weatherLabel(d.city,d.date)+'</td><td>'+E(d.lines?money(d.value):'No dated sales')+'</td></tr>').join('')+'</tbody></table></div>':'<p>No dated sales or visits in a mapped city for this selection.</p>';
