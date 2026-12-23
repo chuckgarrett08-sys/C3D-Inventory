@@ -34,3 +34,11 @@ vm.runInContext("const validDate=s=>/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&Number.isF
 assert.equal(new Date(ctx.arrival('2027-01-01','09:00')).toISOString(),'2027-01-01T15:00:00.000Z');
 assert.equal(new Date(ctx.arrival('2027-07-01','09:00')).toISOString(),'2027-07-01T14:00:00.000Z');
 assert(Number.isNaN(ctx.arrival('2027-03-14','02:30')));assert(Number.isNaN(ctx.arrival('2027-11-07','01:30')));assert(Number.isNaN(ctx.arrival('2027-01-01','00:99')));console.log('PASS: ranked product suggestions; Central winter/summer, nonexistent/repeated DST time rejection.');
+const regionSource=source.slice(source.indexOf('function cropPhotoKey('),source.indexOf('let cropSources='));
+vm.runInContext(regionSource+';this.photoKey=cropPhotoKey;this.overlap=regionOverlap;this.addRegion=addReviewedRegion;this.removeRegion=removeReviewedProduct;this.marks=regionMarks;',ctx);
+const r1={photoKey:'first',x:.1,y:.2,w:.2,h:.3}, r2={...r1,x:.15}, r3={...r1,photoKey:'second'};
+assert.equal(ctx.overlap(r1,r1),1);assert(ctx.overlap(r1,r2)>.65);assert.equal(ctx.overlap(r1,r3),0);assert.equal(ctx.overlap(r1,{...r1,x:.6}),0);
+const shelf={counts:[{productId:'A',qty:2}],pendingItems:[{region:r2}],excludedItems:[{region:r3}]};
+ctx.addRegion(shelf,r1,{id:'A',sku:'A'});ctx.addRegion(shelf,r1,{id:'A',sku:'A'});assert.equal(shelf.reviewedRegions.length,1);
+assert.equal(ctx.marks(shelf,'first').length,2);assert.equal(ctx.marks(shelf,'second').length,1);assert.equal(ctx.marks(shelf,'second')[0].state,'excluded');
+ctx.removeRegion(shelf,'A');assert.equal(ctx.marks(shelf,'first').length,1);assert.equal(shelf.counts[0].qty,2);assert.equal(ctx.photoKey({src:'a'}),ctx.photoKey({src:'a'}));assert.notEqual(ctx.photoKey({src:'a'}),ctx.photoKey({src:'b'}));console.log('PASS: region overlap, separate photo identity, duplicate mark suppression, pending and excluded marks, marker removal preserves quantity.');
