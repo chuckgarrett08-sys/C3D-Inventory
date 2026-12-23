@@ -27,3 +27,10 @@ console.log('PASS: same-location corrections, zero count, other-location isolati
 
 const slot=ctx.active.slots.find(s=>s.id==='CC-C01-S01');slot.pendingItems=[{id:'one'}];assert.equal(ctx.auditSummary().complete,false);assert.equal(ctx.auditSummary().confirmed,27);delete slot.pendingItems;assert.equal(ctx.auditSummary().complete,true);
 const quality=source.slice(source.indexOf('function photoQualityPixels('),source.indexOf('async function photoQuality('));vm.runInContext(quality+';this.quality=photoQualityPixels;',ctx);const pixels=(f)=>Uint8Array.from({length:16*16*4},(_,i)=>i%4===3?255:f(Math.floor(i/4)));let q=ctx.quality(pixels(()=>20),16,16);assert(q.dark===1&&q.sharpness===0);q=ctx.quality(pixels(i=>i%2?220:30),16,16);assert(q.sharpness>20&&q.mean>65);console.log('PASS: unresolved shelf blocks completed count; quality heuristic distinguishes dark flat and detailed synthetic images.');
+const ranking=source.slice(source.indexOf('function rankCropMatches('),source.indexOf('function recognitionWait('));vm.runInContext(ranking+';this.rank=rankCropMatches;',ctx);
+let ranked=ctx.rank([{p:{sku:'B'},score:.1},{p:{sku:'A'},score:.9},{p:{sku:'C'},score:.5}],2);assert.equal(ranked[0].p.sku,'A');assert.equal(ranked[1].p.sku,'C');
+const central=source.slice(source.indexOf('function centralArrivalInstant('),source.indexOf('async function arrivalWeather('));
+vm.runInContext("const validDate=s=>/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T12:00:00Z'));"+central+';this.arrival=centralArrivalInstant;',ctx);
+assert.equal(new Date(ctx.arrival('2027-01-01','09:00')).toISOString(),'2027-01-01T15:00:00.000Z');
+assert.equal(new Date(ctx.arrival('2027-07-01','09:00')).toISOString(),'2027-07-01T14:00:00.000Z');
+assert(Number.isNaN(ctx.arrival('2027-03-14','02:30')));assert(Number.isNaN(ctx.arrival('2027-11-07','01:30')));assert(Number.isNaN(ctx.arrival('2027-01-01','00:99')));console.log('PASS: ranked product suggestions; Central winter/summer, nonexistent/repeated DST time rejection.');
