@@ -98,6 +98,21 @@ css.textContent=`
 .bvPhotoContinue{margin-top:12px;padding:10px;background:#e9f8ee;border-radius:8px;color:#17613a}
 .bvPhotoContinue button{width:100%;margin-top:8px;min-height:48px}
 .bvPhotoPair figure.bvMissingPreview{border:1px dashed #ad9b69}
+.bvReviewToolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#fff;border:1px solid #dce5ea;border-radius:10px;padding:8px;margin:10px 0}
+.bvReviewToolbar button{min-height:46px;white-space:normal}
+.bvReviewPause{background:#2262a0!important;color:white!important}
+.bvReviewNav{display:flex;gap:8px;margin:12px 0}
+.bvReviewNav button{flex:1;min-height:48px}
+.bvReviewHeading{margin-top:10px;padding:10px;background:#e9f1fa;border-radius:8px;border:1px solid #81a7cd}
+#bvCompare .bvPhotoPair img{max-height:42vh}
+.bvReviewToolbar.bvStickyReview{position:sticky;top:58px;z-index:9;box-shadow:0 2px 7px #0001}
+#bvPhotoCheck{width:min(640px,94vw);max-height:88vh;overflow:auto}
+#bvPhotoCheck img{display:block;width:100%;max-height:36vh;object-fit:contain;border-radius:8px;background:#e5eaf0}
+#bvPhotoCheck .bvBad,#bvPhotoCheck .bvWait{display:block;padding:10px;border-radius:8px;margin:6px 0}
+#bvPhotoCheck .actions{position:sticky;bottom:0;background:white;padding:8px 0;border-top:1px solid #dce5ea}
+#bvPhotoCheck .actions button{flex:1;min-height:48px}
+.bvPhotoFlag{font-size:.86rem;color:#8a4c13;background:#fff0cc;border-radius:6px;padding:5px;margin-top:5px}
+#bvScanFixture{background:#2262a0;color:white;min-height:44px}
 .bvFormGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0 12px}
 .bvDisclosure{border:1px solid #dce5ea;border-radius:10px;padding:8px 12px;margin-top:8px;background:#f7fafc}.bvDisclosure summary{cursor:pointer;font-weight:650;min-height:38px;padding:8px 0}.bvDisclosure[open] summary{border-bottom:1px solid #dce5ea;margin-bottom:6px}.bvDisChoice{display:flex;gap:9px;align-items:center;min-height:36px}.bvDisChoice input{width:auto;min-width:19px;min-height:19px}.bvSectionTitle{font-size:1.1rem;margin:12px 0 6px}.bvRow{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #dce5ea;padding:9px 0;flex-wrap:wrap}
 .bvBarRow{display:grid;grid-template-columns:minmax(85px,1.4fr) minmax(60px,2fr) minmax(74px,auto);align-items:center;gap:8px;margin:8px 0;font-size:.9rem}
@@ -113,7 +128,7 @@ css.textContent=`
 document.head.append(css);
 const nav=document.createElement('button');nav.id='tBoothVisits';nav.textContent='📷 Booth Visits';nav.onclick=()=>tab('boothVisits');el('tReports').before(nav);
 const page=document.createElement('div');page.id='bvPage';page.hidden=true;
-page.innerHTML=`<section><div class="bvHero"><h2>Booth Visits & Photo Journal</h2><p>One guided checklist for each visit. Photos and observations stay local and are included in full backups. Photo preview update: review every saved picture before moving on.</p></div><div class="bvCards"><button type="button" class="bvCard bvGreen" id="bvStartJump">Start Booth Visit<small>Choose your location and follow the photo checklist</small></button><button type="button" class="bvCard bvBlue" id="bvHistoryJump">Photo History<small>Compare visits and review saved display photos</small></button><button type="button" class="bvCard bvOrange" id="bvWeekJump">Weekly Check-In<small>Review missing visits, photos and reasons</small></button><button type="button" class="bvCard bvPurple" id="bvJournalJump">Weather &amp; Disruptions<small>Record weather, event interruptions and local conditions</small></button></div><p id="bvNotice" role="status" class="status">Open after storage is ready.</p><div id="bvStart"><div class="bvFormGrid"><div><label for="bvLocation">Regular location / booth</label><select id="bvLocation"></select><details id="bvOtherVisit" class="bvDisclosure"><summary id="bvOtherVisitSummary">Other / occasional locations</summary><label for="bvOtherLocation">Other booth</label><select id="bvOtherLocation"></select></details></div><div><label for="bvDate">Visit date</label><input id="bvDate" type="date"></div></div><div class="actions" style="margin-top:12px"><button type="button" class="primary" id="bvStartButton">Start / resume visit</button><button type="button" id="bvNewButton">Start another visit</button></div><details class="bvDisclosure" id="bvLocationSettings"><summary>Manage booth location visibility</summary><p class="note">Regular booths appear in the weekly checklist. Occasional locations are hidden under the arrow. Event-only locations appear in the disruption journal, not booth visits. Historical-only locations remain in photos and reports but not new visit lists.</p><div id="bvLocationSettingsList"></div><button type="button" class="primary" id="bvLocationSettingsSave">Save location settings</button></details></div></section>
+page.innerHTML=`<section><div class="bvHero"><h2>Booth Visits & Photo Journal</h2><p>One guided checklist for each visit. Photos and observations stay local and are included in full backups. Photo review update: pause, resume or exit review. Check saved photo previews and quality warnings before moving on.</p></div><div class="bvCards"><button type="button" class="bvCard bvGreen" id="bvStartJump">Start Booth Visit<small>Choose your location and follow the photo checklist</small></button><button type="button" class="bvCard bvBlue" id="bvHistoryJump">Photo History<small>Compare visits and review saved display photos</small></button><button type="button" class="bvCard bvOrange" id="bvWeekJump">Weekly Check-In<small>Review missing visits, photos and reasons</small></button><button type="button" class="bvCard bvPurple" id="bvJournalJump">Weather &amp; Disruptions<small>Record weather, event interruptions and local conditions</small></button></div><p id="bvNotice" role="status" class="status">Open after storage is ready.</p><div id="bvStart"><div class="bvFormGrid"><div><label for="bvLocation">Regular location / booth</label><select id="bvLocation"></select><details id="bvOtherVisit" class="bvDisclosure"><summary id="bvOtherVisitSummary">Other / occasional locations</summary><label for="bvOtherLocation">Other booth</label><select id="bvOtherLocation"></select></details></div><div><label for="bvDate">Visit date</label><input id="bvDate" type="date"></div></div><div class="actions" style="margin-top:12px"><button type="button" class="primary" id="bvStartButton">Start / resume visit</button><button type="button" id="bvNewButton">Start another visit</button></div><details class="bvDisclosure" id="bvLocationSettings"><summary>Manage booth location visibility</summary><p class="note">Regular booths appear in the weekly checklist. Occasional locations are hidden under the arrow. Event-only locations appear in the disruption journal, not booth visits. Historical-only locations remain in photos and reports but not new visit lists.</p><div id="bvLocationSettingsList"></div><button type="button" class="primary" id="bvLocationSettingsSave">Save location settings</button></details></div></section>
 <section id="bvActive" hidden><div id="bvActiveHeader"></div><div id="bvGuided"></div><div id="bvDetails"><div class="bvFormGrid">
 <div><label for="bvType">Visit type</label><select id="bvType"><option value="">Choose visit type</option><option value="open">During shopping hours</option><option value="worknight">After-hours vendor work night</option><option value="closed">Store closed</option><option value="other">Other</option></select></div>
 <div><label for="bvTraffic">Observed shopper traffic</label><select id="bvTraffic"><option value="">Not yet recorded</option><option value="quiet">Quiet</option><option value="moderate">Moderate</option><option value="busy">Busy</option><option value="unknown">Not observable / unknown</option></select></div>
@@ -134,7 +149,7 @@ el('backup').before(page);
 let visits=[], templates=[], weeks=[], active=null, original=null, busy=false, pick=null, histSelected=null, comparePrevious=null, cropSlot=null,cropImg=null,cropRect=null,cropStart=null,cropToken=0;
 const note=(msg,w=false)=>{for(const id of ['bvNotice','bvActiveStatus']){const n=el(id);if(n){n.textContent=msg;n.className='status'+(w?' warn':'')}}if(w&&active)el('bvActiveStatus')?.scrollIntoView({block:'nearest'})};
 const route=tab;
-tab=function(n){if(n==='boothVisits'){route('capture');el('capture').hidden=true;el('tCapture').classList.remove('active');page.hidden=false;nav.classList.add('active');load().catch(e=>note(e.message,true));}else{page.hidden=true;nav.classList.remove('active');route(n);if(n==='reports')analytics().catch(e=>el('bvAnalyticsResult').textContent=e.message)}};
+tab=function(n){if(n==='boothVisits'){route('capture');el('capture').hidden=true;el('tCapture').classList.remove('active');page.hidden=false;nav.classList.add('active');load().catch(e=>note(e.message,true));}else{if(histSelected){rememberReview();histSelected=null;reviewSlot='';comparePrevious=null;el('bvCompare').hidden=true;el('bvCompare').innerHTML=''}page.hidden=true;nav.classList.remove('active');route(n);if(n==='reports')analytics().catch(e=>el('bvAnalyticsResult').textContent=e.message)}};
 function options(id, list, placeholder){const sel=el(id),prev=sel.value;fillSelect(sel,list,placeholder);if(list.includes(prev))sel.value=prev}
 function visitRows(l){return visits.filter(v=>v.location===l).sort((a,b)=>(b.date+' '+(b.createdAt||'')).localeCompare(a.date+' '+(a.createdAt||'')))}
 function older(v){return visitRows(v.location).filter(x=>x.key!==v.key&&(x.date<v.date||x.date===v.date&&(x.createdAt||'')<(v.createdAt||'')))}
@@ -196,7 +211,7 @@ function openExisting(key,pendingSlot=null){if(!visits.some(v=>v.key===key)||bus
 function photoFigure(photo,label,slot,kind,emphasize=false){
  if(photo?.capturedAt&&!isNaN(Date.parse(photo.capturedAt)))label+=' · '+(photo.source==='camera'?'Taken / saved ':'Added ')+new Date(photo.capturedAt).toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'});
  if(!safePhoto(photo?.src))return '<figure'+(emphasize?' class="bvMissingPreview"':'')+'><div class="bvNote">No photo yet</div><figcaption>'+E(label)+'</figcaption></figure>';
- return '<figure'+(emphasize?' class="bvSavedPreview"':'')+'><img src="'+E(photo.src)+'" data-bv-zoom="'+E(slot)+'" data-bv-kind="'+E(kind)+'" alt="'+E(label)+'" tabindex="0"><figcaption>'+E(label)+'</figcaption></figure>';
+ return '<figure'+(emphasize?' class="bvSavedPreview"':'')+'><img src="'+E(photo.src)+'" data-bv-zoom="'+E(slot)+'" data-bv-kind="'+E(kind)+'" alt="'+E(label)+'" tabindex="0"><figcaption>'+E(label)+'</figcaption>'+(Array.isArray(photo.qualityWarnings)&&photo.qualityWarnings.length?'<div class="bvPhotoFlag">Kept after warning: '+E(photo.qualityWarnings.join(' · '))+'</div>':'')+'</figure>';
 }
 function previousPhoto(v,slot){for(const x of older(v)){const s=x.slots.find(y=>y.id===slot);if(safePhoto(s?.after?.src))return {visit:x,slot:s}}return null}
 function previousCount(v,slot){for(const x of older(v)){const s=x.slots.find(y=>y.id===slot);if(s?.countsConfirmed)return {visit:x,slot:s}}return null}
@@ -208,7 +223,7 @@ function renderActive(){
  if(!active)return;const count=completion(active),phase=active.photoPhase||'departure',arrival=phase==='arrival',next=active.slots.find(s=>!(arrival?arrivalDone(s):departureDone(s)));
  el('bvActiveHeader').innerHTML='<h2>'+E(active.location)+' · '+E(active.date)+'</h2>'+badge(active.status==='complete'?'Visit finished':'Visit in progress',active.status==='complete'?'Good':'Wait')+' <button type="button" id="bvJumpPhotos">📷 Go to '+(arrival?'arrival':'departure')+' photos</button> <button type="button" id="bvReviewSaved">View saved visit photos</button>';
  el('bvJumpPhotos').onclick=()=>el('bvProgress').scrollIntoView({block:'start'});
- el('bvReviewSaved').onclick=()=>{if(!active||busy)return;histSelected=active.key;comparePrevious=null;fillHistoryLocations(active.location);renderHistory();el('bvCompare').scrollIntoView({block:'start'})};
+ el('bvReviewSaved').onclick=()=>{if(active&&!busy)openReview(active.key,false,focusSlot)};
  el('bvProgress').innerHTML='<div class="bvRow"><b>Arrival: '+count.ap+'/'+active.slots.length+' areas photographed · Departure: '+count.dp+'/'+active.slots.length+' areas photographed</b>'+badge(next?'Next: '+next.name:'Phase reviewed',next?'Wait':'Good')+'</div><div class="bvProgress"><div style="width:'+Math.round(count.done/Math.max(1,count.total)*100)+'%"></div></div>'+(active.photoWorkflow!==2?'<p class="bvTiny">Earlier pilot record: arrival photos were optional.</p>':'');
  el('bvPhase').innerHTML='<button type="button" id="bvPhaseArrival" class="'+(arrival?'primary':'')+'">📷 Arrival — before work</button><button type="button" id="bvPhaseDeparture" class="'+(!arrival?'primary':'')+'">📷 Departure — after work</button><p class="bvNote" style="width:100%">'+(arrival?'STEP 1: Photograph each named display before stocking. When finished, tap Departure after you finish working.':'STEP 2: After stocking, photograph the same displays from the same angle before leaving. Review and finish the visit.')+'</p>';
  el('bvPhaseArrival').onclick=()=>switchPhase('arrival');el('bvPhaseDeparture').onclick=()=>switchPhase('departure');
@@ -226,7 +241,28 @@ function renderActive(){
 
 const isOverview=s=>s.id==='overall'||s.id.startsWith('CC-ANGLE-')||s.id.startsWith('angle-')||s.id.startsWith('extra-');
 const auditSlots=()=>active.slots.filter(s=>!isOverview(s));
-let focusSlot='',scanMode=null;
+let focusSlot='',scanMode=null,fixtureVerification=null;
+const REVIEW_KEY='C3DGuidedVisitPilotSeparate20261223:review-positions-v1';
+let reviewSlot='',reviewMemory={};
+try{const raw=JSON.parse(localStorage.getItem(REVIEW_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))reviewMemory=raw}catch{}
+function persistReview(){try{localStorage.setItem(REVIEW_KEY,JSON.stringify(reviewMemory));return true}catch{return false}}
+function reviewPosition(v){const x=reviewMemory[v.key];return x&&typeof x==='object'&&typeof x.slot==='string'?x:null}
+function rememberReview(){if(!histSelected||!reviewSlot)return true;reviewMemory[histSelected]={slot:reviewSlot,previous:comparePrevious||null};return persistReview()}
+function openReview(key,resume=false,preferredSlot=''){
+ if(busy)return;const v=visits.find(x=>x.key===key);if(!v)return;
+ if(histSelected&&histSelected!==key)rememberReview();
+ const remembered=resume?reviewPosition(v):null;histSelected=key;reviewSlot=remembered?.slot||preferredSlot||v.slots[0]?.id||'';comparePrevious=remembered?.previous||null;
+ fillHistoryLocations(v.location);renderHistory();el('bvCompare').scrollIntoView({block:'start'});
+}
+function stopReview(pause,returnCurrent=false){
+ const key=histSelected;if(!key)return;let durable=true;
+ if(pause)durable=rememberReview();else{delete reviewMemory[key];persistReview()}
+ histSelected=null;reviewSlot='';comparePrevious=null;el('bvCompare').hidden=true;el('bvCompare').innerHTML='';renderHistory();
+ note(pause?(durable?'Review paused. Choose Resume review for this visit when ready.':'Review paused for this session only; browser storage is unavailable.'):'Review exited. Saved photographs and visit records are unchanged.');
+ if(returnCurrent&&active?.key===key){const area=focusSlot&&el('bv-slot-'+focusSlot);(area&&!area.hidden?area:el('bvActive')).scrollIntoView({block:'start'})}
+ else (pause?el('bvHistory'):el('bvStart')).scrollIntoView({block:'start'});
+}
+
 function stockSignature(rows,location){return rows.filter(b=>b.location===location&&Number(b.qty)!==0).map(b=>[b.id,b.productId,Number(b.qty)]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))}
 function auditSummary(){
  const slots=auditSlots(), confirmed=slots.filter(s=>s.countsConfirmed&&!pendingItems(s).length), byId=new Map();
@@ -245,9 +281,9 @@ function renderGuided(){
  el('bvDetails').hidden=is&&step!==0&&step!==3;el('bvPhotoStage').hidden=is&&step!==1&&step!==2;el('bvAuditSummary').hidden=!is||step!==3;
  if(!is){el('bvPhase').hidden=false;return;}
  const names=['Arrival & layout','Arrival photos','Departure photos & counts','Review and finish'];
- el('bvGuided').innerHTML='<div class="bvNote"><b>Step '+(step+1)+' of 4 · '+names[step]+'</b><p>'+['Check the location, visit details and its shelf layout.','Photograph each area before touching merchandise. Save and advance one shelf at a time.','After your work is finished, photograph the same areas in the same order. A full inventory visit also requires confirmed counts.','Review counts, required sales report status and missing photos.'][step]+'</p></div>'+(step===0?'<div class="bvNote"><b>'+ (active.layoutConfirmed?'Saved layout is ready':'First visit setup — confirm this location’s display layout')+'</b><p>'+active.slots.length+' named photo areas. '+(active.layoutConfirmed?'Use this same order on every visit.':'Add or rename each case, number its shelves from the top, and confirm the layout for repeat visits.')+'</p><button type="button" id="bvSetupLayout">'+(active.layoutConfirmed?'Review / change layout':'Set up cases and shelves')+'</button></div><label>Visit mode</label><select id="bvAuditMode"><option value="quick">Regular booth visit</option><option value="audit">Opening inventory / full physical count</option></select>':'')+((step===1||step===2)?'<div id="bvCurrentArea" class="bvCurrentArea"></div><div class="actions"><button type="button" id="bvPrevArea">← Previous area</button><button type="button" id="bvNextArea">Next unfinished area →</button></div><details class="bvDisclosure"><summary>Review or jump to an area / scan QR</summary><div class="actions"><button type="button" id="bvScanFixture">Scan case / shelf QR</button><button type="button" id="bvSkipRemaining">Skip remaining photos with reason</button></div><label>Choose one area</label><select id="bvArea"><option value="">Choose next unfinished area</option>'+active.slots.map((s,i)=>'<option value="'+E(s.id)+'">'+(i+1)+'. '+E(s.name)+' · '+(stepAreaDone(active,s,step)?'Done':'Pending')+'</option>').join('')+'</select><p class="bvTiny">Case and shelf IDs stay attached to the display; product tag scans are not sales.</p></details>':'');
+ el('bvGuided').innerHTML='<div class="bvNote"><b>Step '+(step+1)+' of 4 · '+names[step]+'</b><p>'+['Check the location, visit details and its shelf layout.','Photograph each area before touching merchandise. Save and advance one shelf at a time.','After your work is finished, photograph the same areas in the same order. A full inventory visit also requires confirmed counts.','Review counts, required sales report status and missing photos.'][step]+'</p></div>'+(step===0?'<div class="bvNote"><b>'+ (active.layoutConfirmed?'Saved layout is ready':'First visit setup — confirm this location’s display layout')+'</b><p>'+active.slots.length+' named photo areas. '+(active.layoutConfirmed?'Use this same order on every visit.':'Add or rename each case, number its shelves from the top, and confirm the layout for repeat visits.')+'</p><button type="button" id="bvSetupLayout">'+(active.layoutConfirmed?'Review / change layout':'Set up cases and shelves')+'</button></div><label>Visit mode</label><select id="bvAuditMode"><option value="quick">Regular booth visit</option><option value="audit">Opening inventory / full physical count</option></select>':'')+((step===1||step===2)?'<div id="bvCurrentArea" class="bvCurrentArea"></div><div class="actions"><button type="button" id="bvPrevArea">← Previous area</button><button type="button" id="bvNextArea">Next unfinished area →</button><button type="button" id="bvScanFixture">📷 Scan case / shelf QR</button></div><details class="bvDisclosure"><summary>Review or jump to an area</summary><div class="actions"><button type="button" id="bvSkipRemaining">Skip remaining photos with reason</button></div><label>Choose one area</label><select id="bvArea"><option value="">Choose next unfinished area</option>'+active.slots.map((s,i)=>'<option value="'+E(s.id)+'">'+(i+1)+'. '+E(s.name)+' · '+(stepAreaDone(active,s,step)?'Done':'Pending')+'</option>').join('')+'</select><p class="bvTiny">Case and shelf IDs stay attached to the display; product tag scans are not sales.</p></details>':'');
  if(step===0){el('bvAuditMode').value=active.auditMode?'audit':'quick';el('bvAuditMode').onchange=()=>{active.auditMode=el('bvAuditMode').value==='audit';saveActive('Visit mode saved.')};el('bvSetupLayout').onclick=()=>{el('bvTemplate').hidden=false;renderTemplate();el('bvTemplate').scrollIntoView({block:'start'})};if(!active.layoutConfirmed){el('bvTemplate').hidden=false;renderTemplate()} }
- if(step===1||step===2){el('bvTemplate').hidden=true;el('bvPhase').hidden=true;el('bvScanFixture').onclick=()=>openScan('fixture');el('bvArea').onchange=()=>selectArea(el('bvArea').value);el('bvPrevArea').onclick=()=>{const i=active.slots.findIndex(s=>s.id===focusSlot),idx=i<0?active.slots.length-1:Math.max(0,i-1);selectArea(active.slots[idx]?.id,true)};el('bvNextArea').onclick=()=>{selectArea(nextIncomplete(active,step)?.id||'',true)};el('bvSkipRemaining').onclick=async()=>{const why=prompt('Reason for skipping remaining '+(step===1?'arrival':'departure')+' photos:');if(!why?.trim())return;for(const s of active.slots){if(step===1?!arrivalDone(s):!departureDone(s))s[step===1?'arrivalSkip':'skip']=why.trim()}if(await saveActive('Remaining photo reasons saved.'))advanceArea()};selectArea(focusSlot||nextIncomplete(active,step)?.id||'',false)}
+ if(step===1||step===2){el('bvTemplate').hidden=true;el('bvPhase').hidden=true;el('bvScanFixture').onclick=()=>openScan('fixture',focusSlot);el('bvArea').onchange=()=>selectArea(el('bvArea').value);el('bvPrevArea').onclick=()=>{const i=active.slots.findIndex(s=>s.id===focusSlot),idx=i<0?active.slots.length-1:Math.max(0,i-1);selectArea(active.slots[idx]?.id,true)};el('bvNextArea').onclick=()=>{selectArea(nextIncomplete(active,step)?.id||'',true)};el('bvSkipRemaining').onclick=async()=>{const why=prompt('Reason for skipping remaining '+(step===1?'arrival':'departure')+' photos:');if(!why?.trim())return;for(const s of active.slots){if(step===1?!arrivalDone(s):!departureDone(s))s[step===1?'arrivalSkip':'skip']=why.trim()}if(await saveActive('Remaining photo reasons saved.'))advanceArea()};selectArea(focusSlot||nextIncomplete(active,step)?.id||'',false)}
 
  else{el('bvPhase').hidden=false;if(step===3)renderAuditSummary()}
 }
@@ -256,11 +292,11 @@ function selectArea(id,scroll=true){
  // QR for a whole case opens its first unfinished shelf, never an entire case.
  const exact=active.slots.find(s=>s.id===id),group=id?active.slots.filter(s=>s.id.startsWith(id+'-S')):[];
  const chosen=exact||group.find(s=>!stepAreaDone(active,s,step))||group[0]||(!id?nextIncomplete(active,step):null);
- focusSlot=chosen?.id||'';const sel=el('bvArea');if(sel)sel.value=focusSlot;
+ focusSlot=chosen?.id||'';if(fixtureVerification&&(fixtureVerification.key!==active.key||fixtureVerification.slot!==focusSlot||fixtureVerification.step!==step))fixtureVerification=null;const sel=el('bvArea');if(sel)sel.value=focusSlot;
  for(const s of active.slots){const node=el('bv-slot-'+s.id);if(node)node.hidden=s.id!==focusSlot}
  const current=el('bvCurrentArea');if(current){
  const index=active.slots.findIndex(s=>s.id===focusSlot),next=nextIncomplete(active,step),done=active.slots.filter(s=>stepAreaDone(active,s,step)).length;
- current.innerHTML=chosen?'<span class="bvStatus '+(step===1?'bvWait':'bvGood')+'">'+(step===1?'ARRIVAL — before work':'DEPARTURE — after work')+'</span><h3>Area '+(index+1)+' of '+active.slots.length+' · '+E(chosen.name)+'</h3><p>'+done+' / '+active.slots.length+' completed · ID: '+E(chosen.id)+'</p><p>'+(stepAreaDone(active,chosen,step)?(safePhoto(chosen[step===1?'before':'after']?.src)?'✓ Photo saved. Review the picture below and tap Next area when ready.':'Skip reason recorded. Select the next unfinished area to continue.'):step===2&&departureDone(chosen)&&active.auditMode?'Photo saved. Review and confirm counts for this shelf to continue.':'Take the photo below. The saved picture stays visible until you choose Next area.')+'</p>': '<h3>✅ '+(step===1?'Arrival photos complete — work your booth now':'Departure checklist complete')+'</h3><p>'+(step===1?'Restock and arrange merchandise. When you finish working, tap Start departure photos.':'Review the visit and finish before leaving.')+'</p>';
+ current.innerHTML=chosen?'<span class="bvStatus '+(step===1?'bvWait':'bvGood')+'">'+(step===1?'ARRIVAL — before work':'DEPARTURE — after work')+'</span><h3>Area '+(index+1)+' of '+active.slots.length+' · '+E(chosen.name)+'</h3><p>'+done+' / '+active.slots.length+' completed · ID: '+E(chosen.id)+'</p>'+(fixtureVerification?'<p class="bvGood bvStatus">'+E(fixtureVerification.text)+'</p>':'')+'<p>'+(stepAreaDone(active,chosen,step)?(safePhoto(chosen[step===1?'before':'after']?.src)?'✓ Photo saved. Review the picture below and tap Next area when ready.':'Skip reason recorded. Select the next unfinished area to continue.'):step===2&&departureDone(chosen)&&active.auditMode?'Photo saved. Review and confirm counts for this shelf to continue.':'Take the photo below. The saved picture stays visible until you choose Next area.')+'</p>': '<h3>✅ '+(step===1?'Arrival photos complete — work your booth now':'Departure checklist complete')+'</h3><p>'+(step===1?'Restock and arrange merchandise. When you finish working, tap Start departure photos.':'Review the visit and finish before leaving.')+'</p>';
  el('bvNextArea').disabled=!next;el('bvPrevArea').disabled=index===0;
  el('bvNextStep').disabled=!!next;
  el('bvNextStep').textContent=step===1?'Start departure photos →':'Review & finish →';
@@ -280,15 +316,22 @@ async function goStep(delta){
 }
 el('bvNextStep').onclick=()=>goStep(1);el('bvPreviousStep').onclick=()=>goStep(-1);
 const scanner=document.createElement('dialog');scanner.id='bvScanner';scanner.innerHTML='<h2>Scan identification</h2><p id="bvScanNote"></p><label>Scan or type code</label><input id="bvScanValue" autocomplete="off" autocapitalize="characters" placeholder="CC-C04-S01 or product SKU"><div class="actions"><button type="button" class="primary" id="bvScanGo">Use code</button><button type="button" id="bvScanCam">Camera scan</button><button type="button" id="bvScanClose">Cancel</button></div><input hidden type="file" accept="image/*" capture="environment" id="bvScanPhoto"><p id="bvScanStatus" role="status"></p>';page.append(scanner);
-function openScan(mode,id){scanMode={mode,id,key:active.key};el('bvScanNote').textContent=mode==='fixture'?'Scan a case or shelf QR.':'Scan the merchandise price tag (Code 128 / UPC), or enter its product code.';el('bvScanValue').value='';el('bvScanStatus').textContent='';scanner.showModal();el('bvScanValue').focus()}
+function openScan(mode,id){if(!active||busy)return;scanMode={mode,id,key:active.key,source:'typed'};el('bvScanNote').textContent=mode==='fixture'?'Use Camera scan inside Command Center, or type the printed fixture ID. A shelf code selects the exact shelf; a case code selects its next unfinished shelf. '+(getSlot(id)?'Current area: '+getSlot(id).name:''):'Scan the merchandise price tag (Code 128 / UPC), or enter its product code.';el('bvScanValue').value='';el('bvScanStatus').textContent='BarcodeDetector' in window?'':'Camera decoding may be unavailable in this browser; type the printed code instead.';scanner.showModal();el('bvScanValue').focus()}
 async function useScan(){const code=el('bvScanValue').value.trim().toUpperCase(),m=scanMode;if(!m||active?.key!==m.key||!code)return;
- if(m.mode==='fixture'){if(!active.slots.some(s=>s.id.toUpperCase()===code||s.id.toUpperCase().startsWith(code+'-S')))return el('bvScanStatus').textContent='Not a registered area in this visit. Check the printed code and location.';scanner.close();const exact=active.slots.find(s=>s.id.toUpperCase()===code);selectArea(exact?.id||code);return}
+ if(m.mode==='fixture'){
+  const exact=active.slots.find(s=>s.id.toUpperCase()===code),group=active.slots.filter(s=>s.id.toUpperCase().startsWith(code+'-S'));
+  if(!exact&&!group.length)return el('bvScanStatus').textContent='Not a registered area in this visit. Check the printed code and location.';
+  const step=Number(active.step||0),target=exact||group.find(s=>!stepAreaDone(active,s,step))||group[0];
+  if(m.id&&m.id!==target.id&&!confirm('This code selects '+target.name+' rather than the current '+(getSlot(m.id)?.name||'area')+'. Go to that area?'))return;
+  fixtureVerification={key:active.key,slot:target.id,step,text:exact?(m.source==='camera'?'Shelf QR matched — ':'Shelf code selected — ')+target.name:'Case code selected — check the shelf number.'};
+  scanner.close();selectArea(target.id);return;
+ }
  const p=matchProduct(code);if(!p)return el('bvScanStatus').textContent='No matching product code. Search inventory or close this window and use Register unidentified item.';
  const n=prompt('Confirm '+p.name+' ('+p.sku+') · '+money(Number(p.retail||0))+' each. Total visible quantity on this shelf:',String(getSlot(m.id)?.counts.find(x=>x.productId===p.id)?.qty??1));if(n===null)return;if(!/^\d+$/.test(n)||Number(n)>1000)return el('bvScanStatus').textContent='Enter a whole quantity from 0 to 1000.';scanner.close();await addCount(m.id,p,Number(n));
 }
-el('bvScanGo').onclick=useScan;el('bvScanValue').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();useScan()}};el('bvScanClose').onclick=()=>scanner.close();
+el('bvScanValue').oninput=()=>{if(scanMode)scanMode.source='typed'};el('bvScanGo').onclick=useScan;el('bvScanValue').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();useScan()}};el('bvScanClose').onclick=()=>scanner.close();
 el('bvScanCam').onclick=()=>{if(!('BarcodeDetector' in window)){el('bvScanStatus').textContent='Camera decoding is unavailable in this browser. Type the printed ID or use your scanner.';return}el('bvScanPhoto').value='';el('bvScanPhoto').click()};
-el('bvScanPhoto').onchange=async()=>{const f=el('bvScanPhoto').files?.[0];if(!f)return;try{const supported=await BarcodeDetector.getSupportedFormats();const formats=['qr_code','code_128','upc_a','upc_e','ean_13','ean_8'].filter(x=>supported.includes(x));if(!formats.length)throw Error('Unsupported barcode formats');const im=await createImageBitmap(f);try{const results=await new BarcodeDetector({formats}).detect(im);if(results.length!==1)throw Error('Photograph exactly one clear code');el('bvScanValue').value=results[0].rawValue;el('bvScanStatus').textContent='Code detected. Tap Use code to confirm.'}finally{im.close()}}catch(e){el('bvScanStatus').textContent=e.message+'; type the printed code or retry.'}};
+el('bvScanPhoto').onchange=async()=>{const f=el('bvScanPhoto').files?.[0];if(!f)return;try{const supported=await BarcodeDetector.getSupportedFormats();const formats=['qr_code','code_128','upc_a','upc_e','ean_13','ean_8'].filter(x=>supported.includes(x));if(!formats.length)throw Error('Unsupported barcode formats');const im=await createImageBitmap(f);try{const results=await new BarcodeDetector({formats}).detect(im);if(results.length!==1)throw Error('Photograph exactly one clear code');el('bvScanValue').value=results[0].rawValue;if(scanMode)scanMode.source='camera';el('bvScanStatus').textContent='Code detected. Tap Use code to confirm.'}finally{im.close()}}catch(e){el('bvScanStatus').textContent=e.message+'; type the printed code or retry.'}};
 
 const newItem=document.createElement('dialog');newItem.id='bvNewItem';newItem.innerHTML='<h2>Register unidentified merchandise</h2><p id="bvNewItemArea"></p><p class="bvNote">Check for an existing product first. This creates a new product record and counts it in this audit, but does not add to the stock ledger until you apply the complete audit.</p><label>Product photo (required)</label><input id="bvNewItemPhoto" type="file" accept="image/*" capture="environment"><label>Description</label><input id="bvNewItemName" maxlength="140"><label>Category</label><select id="bvNewItemCategory"></select><div class="bvFormGrid"><div><label>Retail price ($)</label><input id="bvNewItemPrice" type="number" min="0" step="0.01"></div><div><label>Quantity on this shelf</label><input id="bvNewItemQty" type="number" min="1" max="1000" value="1"></div></div><label>Source</label><select id="bvNewItemSource"><option>Made by C3D</option><option>Purchased for resale</option><option>Other / unknown</option></select><p id="bvNewItemStatus" role="status"></p><div class="actions"><button type="button" class="primary" id="bvNewItemSave">Save product and count</button><button type="button" id="bvNewItemCancel">Cancel</button></div>';page.append(newItem);
 let newItemTarget=null;
@@ -362,12 +405,80 @@ async function addCount(slotId,p,qty,region=null){
  if(c)c.unitRetail=Number(p.retail||0);if(qty===0)removeReviewedProduct(slot,p.id);else addReviewedRegion(slot,region,p);slot.countsConfirmed=false;const saved=await saveActive('Visible count saved; confirm full shelf counts when finished.');if(!saved&&original)active=copy(original);return saved;
 }
 function photoPick(id,kind,camera){if(busy||!active||active.openingInventory)return;pick={key:active.key,id,kind,camera};const input=el(camera?'bvCamera':'bvGallery');input.value='';input.click()}
-function photoQualityPixels(data,w,h){const gray=new Float32Array(w*h);let sum=0,dark=0,clip=0;for(let i=0;i<gray.length;i++){let v=.2126*data[4*i]+.7152*data[4*i+1]+.0722*data[4*i+2];gray[i]=v;sum+=v;if(v<35)dark++;if(v>245)clip++}let edge=0,n=0;for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,v=4*gray[i]-gray[i-1]-gray[i+1]-gray[i-w]-gray[i+w];edge+=v*v;n++}const mean=sum/gray.length;return {mean,sharpness:edge/Math.max(n,1),dark:dark/gray.length,clip:clip/gray.length}}
-async function photoQuality(src){const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=src});const scale=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(3,Math.round(im.width*scale));c.height=Math.max(3,Math.round(im.height*scale));const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);const q=photoQualityPixels(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height);const warnings=[];if(q.mean<65||q.dark>.65)warnings.push('may be too dark');if(q.sharpness<20)warnings.push('may be blurry or lack detail');if(q.clip>.65)warnings.push('may be overexposed');return warnings}
+function photoQualityPixels(data,w,h){
+ const gray=new Float32Array(w*h);let sum=0,dark=0,clip=0;
+ for(let i=0;i<gray.length;i++){let v=.2126*data[4*i]+.7152*data[4*i+1]+.0722*data[4*i+2];gray[i]=v;sum+=v;if(v<35)dark++;if(v>245)clip++}
+ let edge=0,gradient=0,n=0,detail=0;
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,v=4*gray[i]-gray[i-1]-gray[i+1]-gray[i-w]-gray[i+w],dx=gray[i+1]-gray[i-1],dy=gray[i+w]-gray[i-w];edge+=v*v;gradient+=dx*dx+dy*dy;if(Math.abs(v)>22)detail++;n++}
+ return {mean:sum/gray.length,sharpness:edge/Math.max(n,1),edgeRatio:edge/Math.max(gradient,1),detail:detail/Math.max(n,1),dark:dark/gray.length,clip:clip/gray.length}
+}
+function qualityWarnings(q){
+ const warnings=[];
+ if(q.mean<75||q.dark>.55)warnings.push('Lighting: photo may be too dark.');
+ if(q.clip>.60)warnings.push('Lighting: photo may be overexposed.');
+ // Conservative advisory, not a focus guarantee: thin detail and low Laplacian/gradient ratio
+ // can also occur in correctly focused, low-texture merchandise.
+ if(q.sharpness<65||q.detail<.009||q.edgeRatio<.08)warnings.push('Sharpness: possible blur or insufficient fine detail. Zoom in before keeping.');
+ return warnings;
+}
+function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Cannot read photo for quality check'));im.src=src})}
+function pixelsFromImage(im,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,w,h);return ctx.getImageData(0,0,w,h).data}
+function fingerprint(im){const pix=pixelsFromImage(im,16,16),rgb=[];for(let i=0;i<pix.length;i+=4)rgb.push(pix[i],pix[i+1],pix[i+2]);return {ratio:im.width/Math.max(1,im.height),rgb}}
+function sameViewScore(a,b){
+ if(!a||!b||!Array.isArray(a.rgb)||!Array.isArray(b.rgb)||a.rgb.length!==768||b.rgb.length!==768||Math.abs(Math.log(a.ratio/b.ratio))>.24)return Infinity;
+ let best=Infinity;
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  let va=0,vb=0,n=0;for(let y=1;y<15;y++)for(let x=1;x<15;x++){let i=(y*16+x)*3,j=((y+dy)*16+x+dx)*3;va+=(a.rgb[i]+a.rgb[i+1]+a.rgb[i+2])/3;vb+=(b.rgb[j]+b.rgb[j+1]+b.rgb[j+2])/3;n++}
+  const exposure=va/n-vb/n;if(Math.abs(exposure)>45)continue;
+  let delta=0;for(let y=1;y<15;y++)for(let x=1;x<15;x++){let i=(y*16+x)*3,j=((y+dy)*16+x+dx)*3;for(let k=0;k<3;k++)delta+=Math.abs(a.rgb[i+k]-b.rgb[j+k]-exposure)}
+  best=Math.min(best,delta/(3*n)+Math.abs(exposure)*.08);
+ }
+ return best
+}
+const photoFingerCache=new Map();
+async function fingerprintOf(p){if(p.fingerprint?.rgb?.length===768)return p.fingerprint;const key=p.id;if(key&&photoFingerCache.has(key))return photoFingerCache.get(key);const sig=fingerprint(await loadImage(p.src));if(key){photoFingerCache.set(key,sig);if(photoFingerCache.size>80)photoFingerCache.delete(photoFingerCache.keys().next().value)}return sig}
+async function duplicateShelf(v,target,kind,src,sig){
+ const field=kind.startsWith('before')?'before':'after',candidates=[];
+ for(const slot of v.slots){if(slot.id===target)continue;for(const p of [slot[field],...(slot[field+'Extras']||[])]){if(!safePhoto(p?.src))continue;if(p.src===src)return {slot,photo:p,exact:true};candidates.push({slot,photo:p})}}
+ if(!sig)return null;
+ // Check recent captures, plus the immediately preceding area. Avoid decoding a whole location on a tablet.
+ const prior=v.slots[v.slots.findIndex(s=>s.id===target)-1]?.id;
+ candidates.sort((a,b)=>(b.slot.id===prior)-(a.slot.id===prior)||String(b.photo.capturedAt||'').localeCompare(String(a.photo.capturedAt||'')));
+ let best=null;for(const c of candidates.slice(0,10)){try{const score=sameViewScore(sig,await fingerprintOf(c.photo));if(score<=15&&(!best||score<best.score))best={...c,score}}catch{}}
+ return best
+}
+async function visibleShelfCode(f,v,target){
+ if(!('BarcodeDetector' in window)||typeof createImageBitmap!=='function')return null;
+ try{const formats=await BarcodeDetector.getSupportedFormats();if(!formats.includes('qr_code'))return null;
+ const im=await createImageBitmap(f);let codes;try{codes=await new BarcodeDetector({formats:['qr_code']}).detect(im)}finally{im.close()}
+ const recognized=[...new Set(codes.map(x=>v.slots.find(s=>s.id.toUpperCase()===String(x.rawValue||'').trim().toUpperCase())?.id).filter(Boolean))];
+ if(recognized.length===1&&recognized[0]!==target)return v.slots.find(s=>s.id===recognized[0]);
+ }catch{}return null
+}
+const photoCheckDialog=document.createElement('dialog');photoCheckDialog.id='bvPhotoCheck';
+photoCheckDialog.innerHTML='<h2>Check this photo</h2><p id="bvPhotoCheckArea"></p><img id="bvPhotoCheckImage" alt="New photo awaiting review"><div id="bvPhotoCheckWarnings" role="status"></div><div id="bvPhotoCheckReference" hidden><p id="bvPhotoCheckReferenceLabel"></p><img id="bvPhotoCheckReferenceImage" alt="Similar photo saved for another area"></div><div class="actions"><button type="button" class="primary" id="bvPhotoCheckRetake">Retake / discard new photo</button><button type="button" id="bvPhotoCheckKeep">Keep photo anyway</button></div><p class="bvTiny">Warnings are suggestions, not proof of focus or shelf identity. Nothing is saved until you choose.</p>';page.append(photoCheckDialog);
+function confirmPhotoWarnings(src,area,warnings,similar){
+ return new Promise(resolve=>{
+  el('bvPhotoCheckArea').textContent=area;
+  el('bvPhotoCheckImage').src=src;
+  el('bvPhotoCheckWarnings').innerHTML=warnings.map(w=>'<div class="'+(/Wrong shelf|duplicate|matches/i.test(w)?'bvBad':'bvWait')+'">'+E(w)+'</div>').join('');
+  el('bvPhotoCheckReference').hidden=!similar;
+  if(similar){el('bvPhotoCheckReferenceLabel').textContent='Similar saved view: '+similar.slot.name;el('bvPhotoCheckReferenceImage').src=similar.photo.src}
+  let settled=false;const end=keep=>{if(settled)return;settled=true;photoCheckDialog.close();el('bvPhotoCheckImage').src='';el('bvPhotoCheckReferenceImage').src='';resolve(keep)};
+  el('bvPhotoCheckKeep').onclick=()=>end(true);el('bvPhotoCheckRetake').onclick=()=>end(false);photoCheckDialog.oncancel=e=>{e.preventDefault();end(false)};photoCheckDialog.showModal();
+ });
+}
 async function receivePhoto(input){
  const f=input.files?.[0],p=pick;input.value='';pick=null;if(!f||!p||!active||p.key!==active.key||busy)return;
  const s=getSlot(p.id);if(!s)return;if(!p.kind.endsWith('Extras')&&s[p.kind]&&!confirm('Replace this visit’s '+p.kind+' photo? Older visit photos are kept.'))return;
- busy=true;note('Saving photo…');try{const src=await compressPhoto(f);if(!safePhoto(src))throw Error('Unsupported image');if(active?.key!==p.key)throw Error('Visit changed');let warnings=[];try{warnings=await photoQuality(src)}catch{}if(warnings.length&&!confirm('Photo '+warnings.join(' and ')+'. OK keeps it; Cancel lets you retake without replacing the old photo.')){busy=false;return note('Photo not saved. Retake when ready.')}const photo={id:uuid(),src,capturedAt:new Date().toISOString(),source:p.camera?'camera':'gallery'};if(p.kind.endsWith('Extras')){(s[p.kind]||=[]).push(photo);if(p.kind==='afterExtras')s.countsConfirmed=false;}else s[p.kind]=photo;if(p.kind==='after'){s.skip='';s.countsConfirmed=false;}else if(p.kind==='before'){s.arrivalSkip='';}}catch(e){note('Photo not saved: '+e.message,true);busy=false;return}busy=false;if(active.guidedVersion)focusSlot=p.id;
+ busy=true;note('Checking photo quality and nearby shelf photos…');try{
+ const src=await compressPhoto(f);if(!safePhoto(src))throw Error('Unsupported image');if(active?.key!==p.key)throw Error('Visit changed');
+ let warnings=[],sig=null,similar=null;try{const im=await loadImage(src),scale=Math.min(1,480/Math.max(im.width,im.height)),w=Math.max(3,Math.round(im.width*scale)),h=Math.max(3,Math.round(im.height*scale));warnings=qualityWarnings(photoQualityPixels(pixelsFromImage(im,w,h),w,h));sig=fingerprint(im)}catch{warnings.push('Automatic quality check unavailable. Review the photo for blur and lighting.')}
+ similar=await duplicateShelf(active,p.id,p.kind,src,sig);
+ if(similar)warnings.push('Possible duplicate shelf: this image '+(similar.exact?'exactly matches':'looks similar to')+' '+similar.slot.name+'. Check that you are photographing '+s.name+'.');
+ const wrong=await visibleShelfCode(f,active,p.id);if(wrong)warnings.push('Wrong shelf? The visible QR code matches '+wrong.name+', not the selected '+s.name+'.');
+ if(warnings.length&&!(await confirmPhotoWarnings(src,s.name+' · '+(p.kind.startsWith('before')?'Arrival':'Departure'),warnings,similar))){busy=false;note('Photo not saved. Retake when ready.');if(active.guidedVersion){selectArea(p.id,false);el('bv-slot-'+p.id)?.scrollIntoView({block:'start'})}return}
+ if(active?.key!==p.key)throw Error('Visit changed');const photo={id:uuid(),src,capturedAt:new Date().toISOString(),source:p.camera?'camera':'gallery',...(sig?{fingerprint:sig}:{}),...(warnings.length?{qualityWarnings:warnings,warningAcceptedAt:new Date().toISOString()}: {})};if(p.kind.endsWith('Extras')){(s[p.kind]||=[]).push(photo);if(p.kind==='afterExtras')s.countsConfirmed=false;}else s[p.kind]=photo;if(p.kind==='after'){s.skip='';s.countsConfirmed=false;}else if(p.kind==='before'){s.arrivalSkip='';}}catch(e){note('Photo not saved: '+e.message,true);busy=false;return}busy=false;if(active.guidedVersion)focusSlot=p.id;
  if(await saveActive('Photo saved — review the picture for '+s.name+' before continuing.')){
   if(active.guidedVersion)selectArea(p.id,false);
   el('bv-slot-'+p.id)?.scrollIntoView({block:'start',behavior:'smooth'})
@@ -409,17 +520,32 @@ async function finish(){
  if(active.guidedVersion&&active.auditMode&&!active.openingInventory){const a=auditSummary();active.openingInventory={capturedAt:new Date().toISOString(),date:active.date,units:a.units,value:a.value,rows:a.rows,areaCount:a.slots,stockBaseline:a.stockBaseline};}active.status='complete';await saveActive('Visit finished and saved. Your photos will be included in the full backup.');
 }
 function renderHistory(){
- const l=el('bvHistLoc').value;const rows=visitRows(l);
- el('bvHistoryList').innerHTML=rows.length?rows.map(v=>{const n=completion(v);return '<div class="bvRow"><div><b>'+E(v.date)+'</b> · '+E(v.arrival||'')+' '+badge(v.status==='complete'?'Complete':'Draft',v.status==='complete'?'Good':'Wait')+'<br><small>'+n.ap+' arrival / '+n.dp+' departure photos · '+n.done+'/'+n.total+' reviewed</small></div><div class="actions"><button type="button" data-bv-open="'+E(v.key)+'">Open</button><button type="button" data-bv-history="'+E(v.key)+'">Compare</button></div></div>'}).join(''):'<p class="note">No visits saved for this location yet.</p>';
- if(histSelected&&!rows.some(v=>v.key===histSelected)){histSelected=null;el('bvCompare').hidden=true}
- else if(histSelected)renderCompare();
+ const l=el('bvHistLoc').value,rows=visitRows(l);
+ if(histSelected&&!rows.some(v=>v.key===histSelected)){rememberReview();histSelected=null;reviewSlot='';comparePrevious=null;el('bvCompare').hidden=true;el('bvCompare').innerHTML=''}
+ el('bvHistoryList').innerHTML=rows.length?rows.map(v=>{const n=completion(v),position=reviewPosition(v),paused=position&&histSelected!==v.key,slot=paused&&v.slots.find(x=>x.id===position.slot);return '<div class="bvRow"><div><b>'+E(v.date)+'</b> · '+E(v.arrival||'')+' '+badge(v.status==='complete'?'Complete':'Draft',v.status==='complete'?'Good':'Wait')+'<br><small>'+n.ap+' arrival / '+n.dp+' departure photos · '+n.done+'/'+n.total+' reviewed</small>'+(paused?'<br><span class="bvStatus bvWait">Paused'+(slot?' · '+E(slot.name):'')+'</span>':'')+'</div><div class="actions"><button type="button" data-bv-open="'+E(v.key)+'">Open</button><button type="button" data-bv-history="'+E(v.key)+'">'+(paused?'Start comparison':'Compare')+'</button>'+(paused?'<button type="button" class="primary" data-bv-resume-review="'+E(v.key)+'">▶ Resume review</button>':'')+'</div></div>'}).join(''):'<p class="note">No visits saved for this location yet.</p>';
+ if(histSelected)renderCompare();
 }
 function renderCompare(){
- const v=visits.find(x=>x.key===histSelected);if(!v)return;const prevs=older(v),prev=prevs.find(x=>x.key===comparePrevious)||prevs[0];comparePrevious=prev?.key||null;
- const ids=[...new Set([...v.slots.map(s=>s.id),...(prev?.slots||[]).map(s=>s.id)])];el('bvCompare').hidden=false;
- el('bvCompare').innerHTML='<h3>Saved visit photos · '+E(v.date)+'</h3><p>'+completion(v).ap+' arrival photos · '+completion(v).dp+' departure photos</p>'+(active?.key===v.key?'<button type="button" id="bvReturnToPhotos">Return to current shelf</button>':'')+'<label>Earlier visit</label><select id="bvPreviousSelect">'+(prevs.length?prevs.map(x=>'<option value="'+E(x.key)+'" '+(x.key===comparePrevious?'selected':'')+'>'+E(x.date+' '+(x.arrival||''))+'</option>').join(''):'<option>No earlier visit</option>')+'</select>'+ids.map(id=>{const s=v.slots.find(x=>x.id===id),p=prev?.slots.find(x=>x.id===id);return '<article class="bvSlot"><h3>'+E(s?.name||p?.name)+'</h3><div class="bvPhotoPair">'+photoFigure(p?.after,prev?'Previous departure · '+prev.date:'Earlier departure',id,'history-previous')+photoFigure(s?.before,'Arrival · '+v.date,id,'history-arrival')+photoFigure(s?.after,'Departure · '+v.date,id,'history-current')+(s?.beforeExtras||[]).map((x,i)=>photoFigure(x,'Additional arrival '+(i+1),id,'history-beforeExtras:'+i)).join('')+(s?.afterExtras||[]).map((x,i)=>photoFigure(x,'Additional departure '+(i+1),id,'history-afterExtras:'+i)).join('')+'</div></article>'}).join('');
+ const v=visits.find(x=>x.key===histSelected);if(!v)return;
+ const prevs=older(v),prev=prevs.find(x=>x.key===comparePrevious)||prevs[0];comparePrevious=prev?.key||null;
+ const ids=[...new Set([...v.slots.map(s=>s.id),...(prev?.slots||[]).map(s=>s.id)])];if(!ids.length){el('bvCompare').hidden=false;el('bvCompare').innerHTML='<p>No photo areas in this visit.</p>';return}
+ if(!ids.includes(reviewSlot))reviewSlot=ids[0];const index=ids.indexOf(reviewSlot),id=reviewSlot,s=v.slots.find(x=>x.id===id),p=prev?.slots.find(x=>x.id===id);
+ const toolbar='<div class="bvReviewToolbar"><button type="button" class="bvReviewPause" data-bv-review-action="pause">⏸ Pause review</button><button type="button" data-bv-review-action="exit">✕ Exit review</button></div>';
+ const nav='<div class="bvReviewNav"><button type="button" data-bv-review-action="previous" '+(index===0?'disabled':'')+'>← Previous area</button><button type="button" class="primary" data-bv-review-action="'+(index===ids.length-1?'exit':'next')+'">'+(index===ids.length-1?'Finish review ✓':'Next area →')+'</button></div>';
+ const name=x=>v.slots.find(s=>s.id===x)?.name||prev?.slots.find(s=>s.id===x)?.name||x;
+ el('bvCompare').hidden=false;
+ el('bvCompare').innerHTML='<h3>Saved visit photos · '+E(v.location)+' · '+E(v.date)+'</h3><p>'+completion(v).ap+' arrival photos · '+completion(v).dp+' departure photos</p>'+toolbar.replace('bvReviewToolbar','bvReviewToolbar bvStickyReview')+(active?.key===v.key?'<button type="button" id="bvReturnToPhotos">Return to current shelf (pause review)</button>':'')+'<label>Earlier visit</label><select id="bvPreviousSelect">'+(prevs.length?prevs.map(x=>'<option value="'+E(x.key)+'" '+(x.key===comparePrevious?'selected':'')+'>'+E(x.date+' '+(x.arrival||'')+' · '+(x.status==='complete'?'Complete':'Draft'))+'</option>').join(''):'<option>No earlier visit</option>')+'</select><label for="bvReviewArea">Jump to a named area</label><select id="bvReviewArea">'+ids.map((x,i)=>'<option value="'+E(x)+'" '+(x===id?'selected':'')+'>'+(i+1)+'. '+E(name(x))+'</option>').join('')+'</select><div id="bvReviewHeading" class="bvReviewHeading"><b>Area '+(index+1)+' of '+ids.length+' · '+E(name(id))+'</b><div class="bvProgress"><div style="width:'+Math.round((index+1)/ids.length*100)+'%"></div></div></div>'+nav+'<article class="bvSlot"><div class="bvPhotoPair">'+photoFigure(s?.before,'Arrival · '+v.date,id,'history-arrival')+photoFigure(s?.after,'Departure · '+v.date,id,'history-current')+(s?.beforeExtras||[]).map((x,i)=>photoFigure(x,'Additional arrival '+(i+1),id,'history-beforeExtras:'+i)).join('')+(s?.afterExtras||[]).map((x,i)=>photoFigure(x,'Additional departure '+(i+1),id,'history-afterExtras:'+i)).join('')+(prev?photoFigure(p?.after,'Earlier departure · '+prev.date,id,'history-previous'):'')+'</div></article>'+nav+toolbar;
  el('bvPreviousSelect').onchange=()=>{comparePrevious=el('bvPreviousSelect').value;renderCompare()};
- if(el('bvReturnToPhotos'))el('bvReturnToPhotos').onclick=()=>{if(active?.key!==v.key)return;const area=focusSlot&&el('bv-slot-'+focusSlot);(area&&!area.hidden?area:el('bvActive')).scrollIntoView({block:'start'})}
+ el('bvReviewArea').onchange=()=>{reviewSlot=el('bvReviewArea').value;renderCompare();el('bvReviewHeading').scrollIntoView({block:'start'})};
+ if(el('bvReturnToPhotos'))el('bvReturnToPhotos').onclick=()=>stopReview(true,true);
+ rememberReview();
+}
+function reviewAction(action){
+ if(!histSelected)return;
+ if(action==='pause'||action==='exit')return stopReview(action==='pause');
+ const v=visits.find(x=>x.key===histSelected),prev=visits.find(x=>x.key===comparePrevious);if(!v)return;
+ const ids=[...new Set([...v.slots.map(s=>s.id),...(prev?.slots||[]).map(s=>s.id)])],idx=ids.indexOf(reviewSlot),next=idx+(action==='next'?1:-1);
+ if(next<0||next>=ids.length)return;reviewSlot=ids[next];renderCompare();el('bvReviewHeading').scrollIntoView({block:'start'});
 }
 function renderWeekly(){
  if(!validDate(el('bvWeekDate').value))return;const start=monday(el('bvWeekDate').value),end=dayShift(start,6);const rows=visits.filter(v=>v.date>=start&&v.date<=end);
@@ -496,7 +622,7 @@ el('bvHistLoc').onchange=renderHistory;el('bvWeekDate').onchange=renderWeekly;el
 el('bvCamera').onchange=()=>receivePhoto(el('bvCamera'));el('bvGallery').onchange=()=>receivePhoto(el('bvGallery'));
 page.addEventListener('click',async e=>{
  const b=e.target.closest('button');const img=e.target.closest('img[data-bv-zoom]');if(img)return zoom(img.dataset.bvZoom,img.dataset.bvKind);if(!b)return;
- if(b.dataset.bvOpen)return openExisting(b.dataset.bvOpen,b.dataset.bvPendingSlot||null);if(b.dataset.bvHistory){histSelected=b.dataset.bvHistory;comparePrevious=null;renderCompare();el('bvCompare').scrollIntoView({block:'start'});return}if(b.dataset.bvWeek)return weekReason(b.dataset.bvWeek);
+ if(b.dataset.bvOpen)return openExisting(b.dataset.bvOpen,b.dataset.bvPendingSlot||null);if(b.dataset.bvResumeReview)return openReview(b.dataset.bvResumeReview,true);if(b.dataset.bvHistory)return openReview(b.dataset.bvHistory);if(b.dataset.bvReviewAction)return reviewAction(b.dataset.bvReviewAction);if(b.dataset.bvWeek)return weekReason(b.dataset.bvWeek);
  if(b.dataset.bvMatch){const p=products.find(p=>p.id===b.dataset.bvMatch),slot=getSlot(cropSlot);if(!p||!active||busy||active.openingInventory||cropResultToken!==cropToken||!slot)return;if(cropPendingId){const id=cropSlot,qid=cropPendingId;el('bvCrop').close();return resolvePending(id,qid,p)}const region=cropRegion();if(!checkCropOverlap(region))return;const old=slot.counts.find(x=>x.productId===p.id);const n=prompt('Confirm '+p.name+' ('+p.sku+') · '+money(Number(p.retail||0))+' each. TOTAL quantity on this shelf, not an additional quantity:',String(old?.qty??1));if(n===null)return;if(!/^\d+$/.test(n.trim())||Number(n)<1||Number(n)>1000)return alert('Enter a whole quantity from 1 to 1000.');const id=cropSlot;invalidateCropSearch();cropRect=null;const saved=await addCount(id,p,Number(n),region);drawCrop();if(el('bvCrop').open)el('bvCropResults').textContent=saved?'Confirmed '+p.sku+'. Select another item or close to review the shelf.':'Count not saved. Review the visit notice and reopen if necessary.';return}
  const {bvAction:a,bvId:id,bvIndex:i}=b.dataset;if(!a||!active||busy||active.openingInventory)return;const s=getSlot(id);if(!s)return;
  if(a==='next-photo-area'){if(active.guidedVersion&&stepAreaDone(active,s,Number(active.step||0)))advanceArea();return}
