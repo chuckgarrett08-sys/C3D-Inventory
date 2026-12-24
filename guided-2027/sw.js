@@ -1,4 +1,4 @@
-const CACHE_NAME = 'c3d-guided-pilot-2027-v1';
+const CACHE_NAME = 'c3d-guided-pilot-2027-v2-photo-preview';
 const APP_PATH = new URL('./', self.location.href).pathname;
 const APP_URL = APP_PATH + 'index.html';
 
