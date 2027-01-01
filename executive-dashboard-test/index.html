@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>C3D Executive Dashboard · TEST</title>
+<style>
+:root{font:16px/1.48 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#192a39;background:#f3f5f8;--navy:#142c40;--blue:#086d8a;--teal:#00877e;--muted:#5f6e7b;--line:#dce3ea;--orange:#986008}*{box-sizing:border-box}body{margin:0}header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 1200px)/2));border-bottom:4px solid #10a69d}header p{margin:4px 0 0;color:#c3d6df}h1{font-size:clamp(25px,4vw,35px);line-height:1.15;margin:0}h2{font-size:20px;margin:0 0 5px}h3{font-size:17px;margin:15px 0 7px}main{max-width:1240px;margin:auto;padding:18px 20px 48px}.tag{display:inline-block;background:#ffe1a4;color:#624106;font-weight:800;letter-spacing:.04em;font-size:12px;padding:3px 8px;border-radius:5px;vertical-align:middle;margin:0 0 8px}.panel,.kpi{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 2px 7px #192a3908}.panel{margin-bottom:16px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}button,.file-button,select,input{font:inherit;border:1px solid #b9c8d4;border-radius:8px;padding:10px 12px;min-height:44px;color:var(--navy);background:white}button,.file-button{font-weight:650;cursor:pointer}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:hover,.file-button:hover{filter:brightness(.94)}button:focus-visible,select:focus-visible,input:focus-visible,.file-button:focus-within{outline:3px solid #4db9c3;outline-offset:2px}button:disabled{opacity:.6;cursor:wait}.file-button{position:relative;overflow:hidden}.file-button input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.muted,.sub{color:var(--muted);font-size:14px;margin:4px 0}.source{color:var(--teal);font-weight:700;margin:9px 0 0}.warning{background:#fff5dd;border-left:4px solid #ce8b1d;padding:10px 12px;border-radius:5px;color:#654709;margin:10px 0 0}.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:16px 0}.filters label,.goal-input label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#526776}.filters select{min-width:120px}.filters label:last-child{flex:1;min-width:175px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.kpi{border-top:3px solid #0c8b92;min-width:0}.kpi .label{font-size:13px;font-weight:700;color:#526776}.kpi .value{font-size:clamp(21px,3.1vw,31px);font-weight:750;letter-spacing:-.04em;overflow-wrap:anywhere;margin:5px 0}.kpi p{font-size:13px;margin:0;color:var(--muted)}.split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}.legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0;color:#46596b;font-size:13px}.key{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;background:var(--teal)}.prior{background:#a5bac7}.chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:196px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0,transparent 47px,#e8edf0 48px,#e8edf0 49px);padding:0 2px}.chart-slot{display:flex;justify-content:center;gap:3px;align-items:flex-end;height:100%;position:relative}.chart-slot button{border:0;padding:0;min-height:0;border-radius:3px 3px 0 0;width:39%;cursor:pointer;min-width:5px;background:var(--teal)}.chart-slot button.previous{background:#a5bac7}.chart-slot button.empty{background:transparent;border:1px dashed #b8c8d3;height:5px!important}.chart-labels{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding:7px 0;font-size:11px;text-align:center;color:var(--muted)}.chart-labels button{font-size:11px;min-height:26px;padding:3px 1px;border:0;border-radius:4px;background:transparent;color:var(--navy)}.chart-labels button.active{background:#d2ecea;font-weight:800}.chart-caption{font-size:13px;color:var(--muted);margin-top:6px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{color:#536675;font-size:12px}td strong{font-weight:750}tr:last-child td{border-bottom:0}.subrow td:first-child{padding-left:22px;color:var(--muted)}.positive{color:#087568;font-weight:700}.negative{color:#9b4c0f;font-weight:700}.attention{list-style:none;margin:8px 0 0;padding:0}.attention li{border-bottom:1px solid var(--line);padding:10px 0}.attention li:last-child{border:0;padding-bottom:0}.attention b{display:block}.attention span{font-size:14px;color:var(--muted)}.goal-input{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.goal-input input{width:100%;min-width:0}.progress{height:12px;border-radius:10px;background:#e6edf0;overflow:hidden;margin:12px 0 5px}.progress span{display:block;background:var(--teal);height:100%;border-radius:10px}.goal-num{font-size:22px;font-weight:750}.cost-list{display:grid;gap:0;margin:12px 0}.cost-list div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);gap:10px}.cost-list div:last-child{border:0}.detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.detail .panel{min-width:0}details summary{cursor:pointer;color:var(--blue);font-weight:700;padding:10px 0}footer{color:var(--muted);font-size:13px;text-align:center;margin-top:15px}p{margin:5px 0 9px}#empty{padding:25px;text-align:center}#dashboard[hidden]{display:none}@media(max-width:850px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.detail{grid-template-columns:1fr}main{padding:14px 12px 35px}}@media(max-width:450px){.panel,.kpi{padding:13px}.filters label{flex:1;min-width:100px}.filters select{min-width:0;width:100%}.chart{height:144px;gap:2px}.chart-labels{gap:2px}.chart-labels button{font-size:10px}.goal-input{grid-template-columns:1fr}.kpis{gap:8px}}@media print{body{background:white}header{color:#192a39;background:white;border-color:#192a39;padding:0 0 12px}header p{color:#555}main{padding:0}.actions,.filters,.goal-input,.no-print{display:none!important}.panel,.kpi{box-shadow:none;break-inside:avoid}.split,.detail{display:block}.chart-slot button,.progress span{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><span class="tag">ISOLATED TEST · V01</span><h1>C3D Executive Dashboard</h1><p>Charlie’s 3D &amp; Laser Shop · Business performance</p></header>
+<main>
+<section class="panel" aria-label="Data source">
+<div class="top"><div><h2>Command Center data</h2><p class="sub">Read-only. No inventory, sales, label queue or backup changes.</p></div><button id="print" class="no-print" type="button">Print dashboard</button></div>
+<div class="actions"><button class="primary" id="read">Read Command Center data</button><label class="file-button">Open backup copy<input id="file" aria-label="Open JSON backup copy" type="file" accept=".json,application/json"></label><button id="demo">Try sample data</button><button id="clear">Clear view</button></div>
+<p class="source" role="status" id="source">No data loaded.</p><p class="muted" id="sourceDetail">Open on the same browser and device as Command Center, or select a full JSON backup. Data is read in memory only.</p>
+</section>
+<section id="empty" class="panel"><h2>Start with your business records</h2><p>Load your existing data to review monthly sales, location performance, expenses, goal progress and follow-ups. No figures are invented.</p></section>
+<div id="dashboard" hidden>
+<section class="filters" aria-label="Report filters"><label>Year<select id="year"></select></label><label>Period<select id="month"><option value="all">Full year</option></select></label><label>Location / event<select id="loc"><option value="all">All locations &amp; events</option></select></label></section>
+<div id="notice" class="warning" hidden></div>
+<div class="kpis" id="kpis"></div>
+<div class="split">
+<section class="panel"><div class="top"><div><h2>Monthly recorded sales</h2><p class="sub">Current year versus previous year · calendar sales dates</p></div></div><div class="legend"><span><i class="key"></i><span id="currentY"></span></span><span><i class="key prior"></i><span id="previousY"></span></span></div><div class="chart" id="chart"></div><div class="chart-labels" id="chartLabels"></div><p class="chart-caption" id="chartCaption"></p><details><summary>Monthly figures</summary><div class="table-wrap"><table id="monthsTable"></table></div></details></section>
+<section class="panel"><h2>Needs attention</h2><p class="sub">Based on saved records and reporting schedule.</p><ul class="attention" id="attention"></ul></section>
+</div>
+<div class="split">
+<section class="panel"><h2>Locations and events</h2><p class="sub" id="locationSub"></p><div class="table-wrap"><table id="locationTable"></table></div><p class="muted">Wild West and The Locals combined rows include their booth and wall detail; do not add the detail rows again.</p></section>
+<section class="panel"><h2>2027 growth goals</h2><p class="sub">Proposed targets until 2026 is fully reconciled. Enter confirmed 2026 totals to calculate your targets. Values are session only.</p><div class="goal-input"><label>2026 gross sales ($)<input id="salesBase" type="number" min="0" step="0.01" placeholder="Confirmed total"></label><label>2026 profit ($)<input id="profitBase" type="number" min="0" step="0.01" placeholder="Confirmed total"></label><label>Sales growth (%)<input id="salesRate" type="number" min="0" max="1000" step="1" value="15"></label><label>Profit growth (%)<input id="profitRate" type="number" min="0" max="1000" step="1" value="25"></label></div><div id="goals"></div></section>
+</div>
+<div class="detail">
+<section class="panel"><h2>Costs &amp; operating performance</h2><p class="sub">Recorded costs only; purchases are shown separately from cost of sold items.</p><div id="costs" class="cost-list"></div><p class="warning" id="costNote"></p></section>
+<section class="panel"><h2>Wild West reporting period</h2><p class="sub">26th of previous month through the 25th of selected month. Separate from calendar-year figures.</p><div id="west"></div></section>
+</div>
+<div class="detail">
+<section class="panel"><h2>Top-selling merchandise</h2><p class="sub">By recorded item revenue; summary-only reports excluded.</p><div class="table-wrap"><table id="items"></table></div></section>
+<section class="panel"><h2>Statements &amp; reconciliation</h2><p class="sub">Statement gross is compared with entered sales, never added to them.</p><div class="table-wrap"><table id="statements"></table></div></section>
+</div>
+<section class="panel"><h2>Planner &amp; upcoming events</h2><p class="sub">Saved events for the selected year, with recorded date, status and fee.</p><div class="table-wrap"><table id="planner"></table></div></section>
+</div>
+<footer>TEST only · All calculations run on this device · No automatic syncing or changes to Command Center.</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),DB='C3DInventoryRev7IsolatedTest20261125',months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=n=>n==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
+const num=n=>n!==null&&n!==undefined&&n!==''&&Number.isFinite(Number(n))?Number(n):null;
+const cents=n=>num(n)==null?null:Math.round(Number(n)*100);
+const sum=(a,f)=>a.reduce((s,r)=>s+(f(r)??0),0);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s));
+const localDate=()=>{const d=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return d.year+'-'+d.month+'-'+d.day};
+const today=localDate();let data=null,sample=false,sourceName='';
+const west=s=>/^Wild West(?: [ABC])?$/i.test(s||''),locals=s=>/^The Locals(?: Wall)?$/i.test(s||'');
+const group=s=>west(s)?'Wild West':locals(s)?'The Locals':s||'Unassigned';
+const label=s=>s.eventName&&s.location==='Event / Other'?'Event: '+s.eventName:s.location||'Unassigned';
+const gross=s=>s.grossSales!=null?cents(s.grossSales):(num(s.qty)==null||num(s.unitPrice)==null?null:cents(Number(s.qty)*Number(s.unitPrice)));
+const period=(r,m)=>r.date?.startsWith(m);
+const complete=r=>['Complete','Confirmed zero sales'].includes(r.status);
+const matches=(report,sale)=>report.location===sale.location||(report.location==='Wild West'&&west(sale.location));
+const covers=(r,s)=>matches(r,s)&&(s.periodStart||s.date)>=r.start&&s.date<=r.end;
+const delta=(a,b)=>a==null||b==null||b===0?'—':((a-b)/Math.abs(b)*100>=0?'+':'')+((a-b)/Math.abs(b)*100).toFixed(1)+'%';
+function distinct(rows){const seen=new Set();return rows.filter(r=>{if(!r||typeof r!=='object')return false;const id=r.id??r.key;if(id==null)return true;if(seen.has(id))return false;seen.add(id);return true})}
+function normalize(b){
+ if(!b||!Array.isArray(b.retailSales)||!Array.isArray(b.businessRecords)||!Array.isArray(b.wholesaleSales))throw Error('This is not a supported full Command Center backup. Export a current full JSON backup and try again.');
+ const retail=distinct(b.retailSales).filter(r=>isDate(r.date)&&gross(r)!=null), wholesale=distinct(b.wholesaleSales).filter(r=>isDate(r.date)&&gross(r)!=null).map(r=>({...r,location:'Wholesale'}));
+ const records=distinct(b.businessRecords);
+ return {sales:[...retail,...wholesale],reports:records.filter(r=>String(r.key).startsWith('business:report:')&&isDate(r.start)&&isDate(r.end)),expenses:records.filter(r=>String(r.key).startsWith('business:expense:')&&isDate(r.date)&&num(r.amount)!=null),planner:records.filter(r=>String(r.key).startsWith('business:planner:event:')),locations:Array.isArray(b.locations)?b.locations.filter(x=>typeof x==='string'):[],invalid: b.retailSales.length+b.wholesaleSales.length-retail.length-wholesale.length};
+}
+function show(b,name,detail,isSample=false){
+ const clean=normalize(b);data=clean;sample=isSample;sourceName=name;$('source').textContent=name;$('sourceDetail').textContent=detail;
+ const years=new Set([2026,2027,Number(today.slice(0,4)),...data.sales.map(x=>Number(x.date.slice(0,4))),...data.reports.map(x=>Number(x.end.slice(0,4))),...data.expenses.map(x=>Number(x.date.slice(0,4)))]);
+ $('year').innerHTML=[...years].filter(Number.isFinite).sort((a,b)=>b-a).map(y=>'<option>'+y+'</option>').join('');$('year').value='2027';
+ const names=[...new Set(['The Locals main','Wild West unassigned',...data.locations.filter(x=>x!=='Home / Available'),...data.sales.map(label),...data.reports.map(x=>x.location),...data.expenses.map(x=>x.location),'Wild West','The Locals','Chicken Coop','Rustic Rooster'].filter(Boolean))].sort();
+ $('loc').innerHTML='<option value="all">All locations &amp; events</option>'+names.map(x=>'<option value="'+esc(x)+'">'+esc(x)+(x==='Wild West'||x==='The Locals'?' (combined)':'')+'</option>').join('');
+ $('loc').value='all';$('month').value='all';$('salesBase').value='';$('profitBase').value='';$('empty').hidden=true;$('dashboard').hidden=false;render();
+}
+function selectLocation(s,loc){return loc==='all'||(loc==='Wild West'?west(s.location):loc==='The Locals'?locals(s.location):loc==='The Locals main'?s.location==='The Locals':loc==='Wild West unassigned'?s.location==='Wild West':label(s)===loc)}
+function rows(y,m,loc){return data.sales.filter(s=>period(s,m==='all'?String(y):y+'-'+m)&&selectLocation(s,loc))}
+function total(rows){return rows.length?sum(rows,gross):null}
+function selectedReports(y,m,loc){return data.reports.filter(r=>r.end.startsWith(m==='all'?String(y):y+'-'+m)&&selectLocation(r,loc))}
+function costs(y,m,loc,rr){
+ const prefix=m==='all'?String(y):y+'-'+m, reports=data.reports.filter(complete), statements=reports.filter(r=>r.end.startsWith(prefix)&&selectLocation(r,loc)), rents=reports.filter(r=>(r.rentMonth||r.end).startsWith(prefix)&&selectLocation(r,loc));
+ const expense=data.expenses.filter(e=>selectLocation(e,loc)), operating=expense.filter(e=>(e.period||e.date).startsWith(prefix)&&!['Materials and stock','Equipment'].includes(e.category)), paid=expense.filter(e=>e.date.startsWith(prefix));
+ // Actual saved deductions only. Matching statement fields replace ledger deductions, not add to them.
+ const legacy=(s,field,prop)=>reports.some(r=>r[field]!=null&&covers(r,s))?0:(cents(s[prop])??0);
+ const cogs=sum(rr,s=>num(s.qty)!=null&&num(s.unitCost)!=null?cents(s.qty*s.unitCost):0);
+ const missing=rr.filter(s=>gross(s)>0&&(num(s.qty)==null||num(s.unitCost)==null)).length;
+ const commission=sum(statements,r=>num(r.commission))+sum(rr,s=>legacy(s,'commission','commission'));
+ const rent=sum(rents,r=>num(r.rent))+sum(rr,s=>legacy(s,'rent','boothRent'));
+ const fees=sum(statements,r=>(num(r.community)||0)+(num(r.electric)||0)+(num(r.card)||0)-(num(r.refund)||0))+sum(rr,s=>legacy(s,'card','cardSurcharge')+(cents(s.eventFee)||0));
+ const op=sum(operating,e=>num(e.amount)),materials=sum(paid.filter(e=>e.category==='Materials and stock'),e=>num(e.amount)),equipment=sum(paid.filter(e=>e.category==='Equipment'),e=>num(e.amount));
+ const payouts=sum(reports.filter(r=>r.payoutDate?.startsWith(prefix)&&selectLocation(r,loc)),r=>num(r.payout));
+ const entered=total(rr), has=rr.length||statements.length||rents.length||operating.length||paid.length;
+ return {cogs,missing,commission,rent,fees,op,materials,equipment,payouts,has,balance:entered==null?null:entered-cogs-commission-rent-fees-op};
+}
+function table(id,headers,body){$(id).innerHTML='<thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+(body.length?body.join(''):'<tr><td colspan="'+headers.length+'">No records available for this selection.</td></tr>')+'</tbody>'}
+const row=(cells,cls='')=>'<tr class="'+cls+'">'+cells.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>';
+function kpi(title,value,note){return '<div class="kpi"><div class="label">'+esc(title)+'</div><div class="value">'+esc(value)+'</div><p>'+esc(note)+'</p></div>'}
+function render(){
+ if(!data)return;const y=Number($('year').value),m=$('month').value,loc=$('loc').value,rr=rows(y,m,loc),prev=rows(y-1,m,loc),g=total(rr),p=total(prev),c=costs(y,m,loc,rr),periodName=m==='all'?String(y):months[Number(m)-1]+' '+y;
+ const knownUnits=sum(rr,s=>num(s.qty)),unknownUnits=rr.filter(s=>num(s.qty)==null).length;
+ $('notice').hidden=!sample&&!data.invalid;$('notice').textContent=sample?'SAMPLE DATA ONLY — these are fictional figures for testing, not C3D sales.':data.invalid+' duplicate or invalid sales rows omitted. Review your source before relying on totals.';
+ $('kpis').innerHTML=[kpi('Recorded gross sales',fmt(g),periodName+' · '+rr.length+' sale records'),kpi('Prior year comparison',delta(g,p),fmt(p)+' recorded in comparable period'),kpi('Recorded units',rr.length?String(knownUnits):'—',unknownUnits?unknownUnits+' records missing quantity':'Recorded item counts only'),kpi('After known costs',fmt(c.balance),'Not confirmed net profit')].join('');
+ $('currentY').textContent=y;$('previousY').textContent=y-1;
+ const ms=months.map((name,i)=>{const key=String(i+1).padStart(2,'0');return {name,key,a:total(rows(y,key,loc)),b:total(rows(y-1,key,loc))}});
+ const max=Math.max(1,...ms.flatMap(x=>[x.a||0,x.b||0]));
+ const bar=(value,cl,year,key)=>'<button type="button" class="'+cl+(value==null?' empty':'')+'" style="height:'+Math.max(2,(value||0)/max*100)+'%" data-month="'+key+'" title="'+esc(year+' '+months[Number(key)-1]+': '+(value==null?'No recorded sales':fmt(value)))+'" aria-label="'+esc(year+' '+months[Number(key)-1]+': '+(value==null?'No recorded sales':fmt(value)))+'"></button>';
+ $('chart').innerHTML=ms.map(x=>'<div class="chart-slot">'+bar(x.b,'previous',y-1,x.key)+bar(x.a,'current',y,x.key)+'</div>').join('');
+ $('chartLabels').innerHTML=ms.map(x=>'<button data-month="'+x.key+'" class="'+(m===x.key?'active':'')+'">'+x.name+'</button>').join('');
+ $('chartCaption').textContent=loc==='all'?'All recorded locations & events. ':'Location: '+loc+'. ';$('chartCaption').textContent+='Tap a month to inspect it; dashed marks mean no recorded sales. Annual totals are calendar dates, not Wild West settlement months.';
+ table('monthsTable',['Month',String(y),String(y-1),'Change'],ms.map(x=>row([x.name,fmt(x.a),fmt(x.b),delta(x.a,x.b)])));
+ const groupNames=[...new Set([...([...rr,...prev].map(s=>group(label(s)))),...selectedReports(y,m,loc).map(r=>group(r.location)),...selectedReports(y-1,m,loc).map(r=>group(r.location))])].sort();
+ const locRows=[];
+ function addLoc(name,filter,sub=false){const a=rr.filter(filter),b=prev.filter(filter);const cost=costs(y,m,name,a);locRows.push(row([name,fmt(total(a)),fmt(total(b)),delta(total(a),total(b)),cost?.has?fmt(cost.rent):'—'],sub?'subrow':''))}
+ if(loc!=='all'&&loc!=='Wild West'&&loc!=='The Locals'){addLoc(loc,()=>true)}else for(const n of groupNames){addLoc(n,s=>group(label(s))===n);if(n==='Wild West'&&loc==='all'||n==='Wild West'&&loc==='Wild West'){for(const x of ['Wild West A','Wild West B','Wild West C','Wild West unassigned'])addLoc(x,s=>s.location===(x==='Wild West unassigned'?'Wild West':x),true)}if(n==='The Locals'&&(loc==='all'||loc==='The Locals')){addLoc('The Locals main',s=>s.location==='The Locals',true);addLoc('The Locals Wall',s=>s.location==='The Locals Wall',true)}}
+ $('locationSub').textContent=periodName+' · Recorded gross and booth rent; historical locations appear when records exist.';
+ table('locationTable',['Location / event','Gross','Prior year','Change','Rent'],locRows);
+ const rec=selectedReports(y,m,loc),lines=[['Known sold-product cost',c.cogs],['Commission recorded',c.commission],['Booth rent recorded',c.rent],['Other deductions / event fees',c.fees],['Separate operating expenses',c.op],['After documented costs',c.balance],['Materials / stock purchases',c.materials],['Equipment purchases',c.equipment],['Store payouts received',c.payouts]];
+ $('costs').innerHTML=lines.map(([name,value])=>'<div><span>'+esc(name)+'</span><strong>'+fmt(c.has?value:null)+'</strong></div>').join('');
+ $('costNote').textContent=(c.missing?c.missing+' sale records lack documented product cost. ':'')+'Missing receipts, rent, commissions, operating expenses or sales may change these figures. Zero recorded cost is not proof of no cost. This is not a tax-ready profit calculation.';
+ renderWest(y,m);renderItems(rr);renderStatements(rec);renderPlanner(y);renderAttention(y,m,loc,rr,c,rec);renderGoals();
+}
+function renderWest(y,m){const key=y+'-'+(m==='all'?'12':m),[yr,mo]=key.split('-').map(Number),start=new Date(Date.UTC(yr,mo-2,26)).toISOString().slice(0,10),end=key+'-25',ww=data.sales.filter(s=>west(s.location)),included=ww.filter(s=>(s.periodStart||s.date)>=start&&s.date<=end),outside=ww.filter(s=>s.date>=start&&(s.periodStart||s.date)<=end&&!included.includes(s));
+ $('west').innerHTML='<h3>'+start+' – '+end+'</h3><div class="goal-num">'+fmt(total(included))+'</div><p class="muted">'+(m==='all'?'December used for the full-year view; choose a month above for another period.':'Combined recorded sales')+'</p><div class="table-wrap"><table><thead><tr><th>Booth</th><th>Gross</th></tr></thead><tbody>'+['Wild West A','Wild West B','Wild West C','Wild West'].map(n=>row([n==='Wild West'?'Unassigned':n,fmt(total(included.filter(s=>s.location===n)))])).join('')+'</tbody></table></div>'+(outside.length?'<p class="warning">'+outside.length+' cross-period sale records excluded from this period. Review their dates.</p>':'');
+}
+function renderItems(rr){const counts=new Map();for(const s of rr){if(!s.sku&&!s.productId)continue;const k=s.sku||s.productId,old=counts.get(k)||{name:s.productName||s.sku||s.productId,amount:0,units:0,unknown:false};old.amount+=gross(s);old.units+=num(s.qty)||0;old.unknown ||= num(s.qty)==null;counts.set(k,old)}table('items',['Product','Units','Gross'],[...counts.values()].sort((a,b)=>b.amount-a.amount).slice(0,10).map(x=>row([x.name,x.unknown?x.units+' known':x.units,fmt(x.amount)])))}
+function renderStatements(rec){table('statements',['Report / status','Statement','Entered','Difference'],rec.map(r=>{const entered=sum(data.sales.filter(s=>covers(r,s)),gross);return row([r.location+' · '+(r.title||r.end)+' · '+(r.status||'Unknown'),fmt(num(r.gross)),fmt(entered),r.gross==null?'—':fmt(Number(r.gross)-entered)])}))}
+function renderPlanner(y){table('planner',['Event','Date','Status','Fee'],data.planner.filter(r=>String(r.date||'').startsWith(String(y))||String(r.year)===String(y)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(r=>row([r.name||'Unnamed event',r.date||'Not set',r.status||'Unknown',fmt(cents(r.fee))])))}
+function renderAttention(y,m,loc,rr,c,rec){const tasks=[];
+ const missing=rec.filter(r=>!complete(r));if(missing.length)tasks.push([missing.length+' incomplete statements','Finish or confirm missing reports in Command Center.']);
+ const discrepancies=rec.filter(r=>r.gross!=null&&Number(r.gross)!==sum(data.sales.filter(s=>covers(r,s)),gross));if(discrepancies.length)tasks.push([discrepancies.length+' statement differences','Compare the reported vs. entered gross before using figures.']);
+ if(c.missing)tasks.push(['Product costs incomplete',c.missing+' sales lack cost information.']);
+ if(!rr.length)tasks.push(['No recorded sales in this selection','No entry is not a confirmed zero. Check the report period and location.']);
+ const overdue=data.reports.filter(r=>r.due&&r.due<today&&!complete(r));if(overdue.length)tasks.push([overdue.length+' overdue report(s)','Review saved report due dates.']);
+ const upcoming=data.planner.filter(r=>r.date>=today&&!['denied','cancelled','completed'].includes(r.status)).sort((a,b)=>a.date.localeCompare(b.date))[0];if(upcoming)tasks.push(['Next planned event',upcoming.name+' · '+upcoming.date+' · '+upcoming.status]);
+ tasks.push(['Monthly reporting routine','Wild West closes on the 25th; monthly report review on the 5th–10th.']);
+ if(y>=2027)tasks.push(['Rustic Rooster & Sports Center','Reconcile tags weekly; review booth sales versus added rent. Rustic Rooster rent is $60/month, not automatically counted as paid.']);
+ $('attention').innerHTML=tasks.map(([title,note])=>'<li><b>'+esc(title)+'</b><span>'+esc(note)+'</span></li>').join('');
+}
+function renderGoals(){if(!data)return;const base=cents($('salesBase').value),pr=cents($('profitBase').value),sr=num($('salesRate').value),pRate=num($('profitRate').value),goal=base!=null&&base>=0&&sr!=null&&sr>=0?Math.round(base*(1+sr/100)):null,profitGoal=pr!=null&&pr>=0&&pRate!=null&&pRate>=0?Math.round(pr*(1+pRate/100)):null,actual=total(rows(2027,'all','all')),percent=goal>0&&actual!=null?actual/goal*100:null;
+ $('goals').innerHTML='<h3>Sales goal</h3><div class="goal-num">'+fmt(goal)+'</div><div class="progress"><span style="width:'+Math.max(0,Math.min(100,percent||0))+'%"></span></div><p class="muted">'+(actual==null?'No 2027 recorded sales loaded':fmt(actual)+' recorded in 2027')+(percent==null?'':' · '+percent.toFixed(1)+'% of target')+'</p><h3>Profit goal</h3><div class="goal-num">'+fmt(profitGoal)+'</div><p class="muted">Profit progress remains unverified until all actual product and operating costs are documented.</p>';
+}
+function requestRead(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||Error('Database read failed'))})}
+async function readData(){
+ if(!indexedDB.databases)throw Error('This browser cannot safely check for an existing database. Open a full JSON backup instead.');
+ const found=(await indexedDB.databases()).find(d=>d.name===DB);if(!found)throw Error('No Command Center database on this browser/origin. Use the same device and Chrome profile or open a backup copy.');
+ let db;try{db=await new Promise((res,rej)=>{const r=indexedDB.open(DB);r.onupgradeneeded=()=>{r.transaction.abort();rej(Error('Database not found; no database created.'))};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(Error('Database blocked; try a backup copy.'))});
+ const stores=['retailSales','wholesaleSales','meta'];if(!stores.every(n=>db.objectStoreNames.contains(n)))throw Error('Database schema differs. Use a current full backup.');
+ const tx=db.transaction(stores,'readonly'),[retailSales,wholesaleSales,meta]=await Promise.all(stores.map(n=>requestRead(tx.objectStore(n).getAll())));
+ return {retailSales,wholesaleSales,businessRecords:meta.filter(r=>String(r.key).startsWith('business:')),locations:[]};
+ }finally{db?.close()}
+}
+function fail(e){$('source').textContent='Could not load data';$('sourceDetail').textContent=e.message+' No records changed. Previous loaded view, if any, is retained.';if(data)$('source').textContent+=' · previous view: '+sourceName}
+$('read').addEventListener('click',async()=>{$('read').disabled=true;try{const b=await readData();show(b,'Command Center · read-only device data','Loaded '+new Date().toLocaleString()+' · Click Read Command Center data again to refresh.')}catch(e){fail(e)}finally{$('read').disabled=false}});
+$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const b=JSON.parse(await file.text());show(b,'Backup copy · '+file.name,b.exportedAt?'Backup exported '+b.exportedAt+' · Not automatically updated.':'Backup snapshot · Not automatically updated.')}catch(e){fail(e)}finally{e.target.value=''}});
+$('clear').onclick=()=>{data=null;sample=false;$('dashboard').hidden=true;$('empty').hidden=false;$('source').textContent='No data loaded.';$('sourceDetail').textContent='Open a Command Center database or backup copy. No records changed.'};
+$('demo').onclick=()=>{const demo={locations:['Wild West A','Wild West B','Wild West C','The Locals','The Locals Wall','Chicken Coop','Rustic Rooster','Pickin Chicken'],retailSales:[{id:'1',date:'2026-01-14',location:'Chicken Coop',qty:8,unitPrice:10,unitCost:3,commission:8.8,sku:'DEMO-1',productName:'Sample dragon'},{id:'2',date:'2026-12-25',location:'Wild West A',qty:20,unitPrice:10,commission:20,sku:'DEMO-2',productName:'Sample magnet'},{id:'3',date:'2027-01-07',location:'Rustic Rooster',qty:12,unitPrice:10,unitCost:3,commission:12,sku:'DEMO-1',productName:'Sample dragon'},{id:'4',date:'2027-01-24',location:'Wild West C',qty:8,unitPrice:15,unitCost:4,commission:12,sku:'DEMO-3',productName:'Sample hype chain'},{id:'5',date:'2027-02-10',location:'The Locals Wall',qty:9,unitPrice:10,unitCost:2,commission:9,sku:'DEMO-2',productName:'Sample magnet'}],wholesaleSales:[],businessRecords:[{key:'business:report:demo',location:'Rustic Rooster',title:'January sample',start:'2027-01-01',end:'2027-01-31',status:'Complete',gross:12000,commission:1200,rent:6000,rentMonth:'2027-01'},{key:'business:expense:demo',date:'2027-01-02',category:'Materials and stock',amount:2500,location:'',vendor:'Sample supplier'},{key:'business:planner:event:demo',name:'Sample craft market',date:'2027-02-13',status:'pending',fee:25}]};show(demo,'SAMPLE DATA — fictional test figures','Demo mode. Clear the view before loading your real records.',true)};
+$('print').onclick=()=>window.print();
+$('month').insertAdjacentHTML('beforeend',months.map((name,i)=>'<option value="'+String(i+1).padStart(2,'0')+'">'+name+'</option>').join(''));
+for(const id of ['year','month','loc'])$(id).addEventListener('change',render);
+for(const id of ['salesBase','profitBase','salesRate','profitRate'])$(id).addEventListener('input',renderGoals);
+for(const id of ['chart','chartLabels'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(b){$('month').value=b.dataset.month;render()}});
+</script>
+</body></html>
