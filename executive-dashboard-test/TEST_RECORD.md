@@ -11,10 +11,12 @@
 - Mock database checks: nonexistent database is not opened; an existing database is requested without a version, and transaction is readonly; fixture rows remain unchanged.
 - Main commit c56475792308326afbd57a9390de1101b05dc30f contains the isolated dashboard page only. Existing live index blob SHA unchanged: 6d317f7da9ee61f7f3241d1d5afbeaebd686c899.
 
+- Published page opens: https://chuckgarrett08-sys.github.io/C3D-Inventory/executive-dashboard-test/ — fictional sample rendering and January drill-down confirmed in cloud Chrome.
+
 ## Pending / unverified
 - Real IndexedDB transaction and interface on Chuck's Samsung tablet / Windows Chrome, backup with actual records, actual financial accuracy, cross-device behavior, printing, layout and accessibility.
 - Local Playwright launch unavailable (Chromium binary missing). Mock tests do not establish end-to-end browser coverage.
-- First Pages check returned 404 after publication; deployment needs confirmation.
+- GitHub Pages deployment verified after initial 404 resolved. Real browser demo displayed fictional annual gross $330, prior-year $280, and Jan drill-down gross $240, prior-year $80, Wild West January period $120. Browser responsive physical-device test and real data remain pending.
 - 2026 baseline and 2027 goal approval pending final December reports. No confirmed net profit progress until complete COGS and operating costs are entered.
 
 ## Next milestone
